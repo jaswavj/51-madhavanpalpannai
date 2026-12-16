@@ -71,7 +71,7 @@
     </dependencies>
 
     <build>
-        <finalName>billing-server</finalName>
+        <finalName>madhavan-server</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
