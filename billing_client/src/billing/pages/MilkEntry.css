@@ -1,0 +1,270 @@
+.milk-shell {
+  min-height: 100%;
+  padding: 18px 16px 28px;
+  background:
+    radial-gradient(1200px 420px at 50% -80px, color-mix(in srgb, var(--color-primary) 14%, transparent), transparent 70%),
+    var(--color-bg-page);
+  box-sizing: border-box;
+}
+
+.milk-card {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  background: var(--color-bg-surface);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+  overflow: visible;
+}
+
+.milk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 14px;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.milk-kicker {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.milk-head h2 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.milk-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.milk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.milk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.milk-section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.milk-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 12px;
+}
+
+.milk-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.milk-fg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.milk-fg:focus-within {
+  z-index: 5;
+}
+
+.milk-fg-full {
+  grid-column: 1 / -1;
+}
+
+.milk-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.milk-inp,
+.milk-sel {
+  height: 46px;
+  width: 100%;
+  border: 1.5px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 650;
+  outline: none;
+  background: var(--color-bg-page);
+  color: var(--color-text);
+  box-sizing: border-box;
+}
+
+.milk-inp:focus,
+.milk-sel:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 12%, transparent);
+  background: #fff;
+}
+
+.milk-inp-lg {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.milk-total-box {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-page));
+  border: 1.5px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.milk-note {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #9a3412;
+}
+
+.milk-note-ok {
+  color: #166534;
+}
+
+.milk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.milk-payable span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.milk-payable strong {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.milk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.milk-actions .pos-btn:last-child {
+  min-width: 120px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.milk-empty {
+  padding: 18px;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-weight: 650;
+}
+
+.milk-banner {
+  margin: 0 0 12px;
+}
+
+.milk-product-name {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--color-bg-page);
+  border: 1.5px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.milk-pay-modal {
+  width: min(640px, 100%);
+}
+
+@media (max-width: 720px) {
+  .milk-shell {
+    padding: 10px 10px 20px;
+  }
+
+  .milk-card {
+    border-radius: 12px;
+  }
+
+  .milk-head,
+  .milk-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .milk-grid,
+  .milk-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .milk-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .milk-actions {
+    justify-content: stretch;
+  }
+
+  .milk-actions .pos-btn {
+    flex: 1;
+    justify-content: center;
+    height: 44px;
+  }
+
+  .milk-inp,
+  .milk-sel {
+    font-size: 16px;
+    height: 48px;
+  }
+}
