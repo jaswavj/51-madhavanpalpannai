@@ -534,7 +534,9 @@ const BillingPage: React.FC = () => {
     };
   }, [a4Bill]);
 
-  const unitLabel = product?.unitName ? `Qty (${product.unitName})` : 'Qty';
+  const unitName = (product?.unitName || '').trim();
+  const unitLabel = unitName ? `Qty (${unitName})` : 'Qty';
+  const rateLabel = unitName ? `Rate (per ${unitName.toLowerCase()})` : 'Rate';
   const dueWarning = needsCustomerForDue
     ? `Enter customer name for due ${money(dueAmt)}.`
     : dueAmt > 0.001
@@ -639,7 +641,7 @@ const BillingPage: React.FC = () => {
                 />
               </div>
               <div className="milk-fg">
-                <span className="milk-lbl">MRP</span>
+                <span className="milk-lbl">{rateLabel}</span>
                 <input
                   ref={priceRef}
                   className="milk-inp milk-inp-lg"

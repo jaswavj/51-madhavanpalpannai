@@ -21,6 +21,7 @@ export const permIcon = (name: string) => {
   if (n.includes('credit')) return 'fas fa-money-check-alt';
   if (n === 'list') return 'fas fa-clipboard-list';
   if (n.includes('order')) return 'fas fa-list-alt';
+  if (n.includes('employee') || n.includes('salary')) return 'fas fa-id-card-alt';
   if (n.includes('expense')) return 'fas fa-money-bill-wave';
   if (n.includes('discount')) return 'fas fa-percent';
   if (n.includes('print')) return 'fas fa-print';

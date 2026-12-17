@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 /**
  * Main menus are is_group=1. Sub menus are is_group=0 with group_id = parent id.
- * Existing shops keep ids 1–13; leaf screens are seeded from 101.
+ * Existing shops keep ids 1–14; leaf screens are seeded from 101.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -35,6 +35,7 @@ public class UserModuleCatalog {
             {11, "Order list", 1, 0},
             {12, "Expense", 1, 0},
             {13, "List", 1, 0},
+            {14, "Employee / Salary", 1, 0},
 
             {103, "Product", 0, 2},
             {104, "Config Product Material", 0, 2},
@@ -94,6 +95,10 @@ public class UserModuleCatalog {
             {152, "Expense Type", 0, 12},
             {153, "Expense Entry", 0, 12},
             {154, "Expense Report", 0, 12},
+
+            {156, "Add Employee", 0, 14},
+            {157, "Salary List", 0, 14},
+            {158, "Salary Report", 0, 14},
     };
 
     @PostConstruct
@@ -109,6 +114,11 @@ public class UserModuleCatalog {
         grantIfHasModule(9, 6);
         grantIfHasModule(13, 1);
         grantIfHasModule(13, 5);
+        grantIfHasModule(14, 1);
+        grantIfHasModule(14, 12);
+        grantIfHasModule(156, 14);
+        grantIfHasModule(157, 14);
+        grantIfHasModule(158, 14);
         retire(101, 102, 126, 127, 128);
         try {
             jdbcTemplate.execute("ALTER TABLE user_modules AUTO_INCREMENT = 200");

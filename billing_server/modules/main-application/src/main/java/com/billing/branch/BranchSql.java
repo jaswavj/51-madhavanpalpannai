@@ -20,6 +20,7 @@ public final class BranchSql {
     private static final Set<String> TABLES = Set.of(
             "attender", "configure_bank_details", "configure_payment_type", "credit_days",
             "customer_account", "customers", "customers_exchange_point", "customers_loyalty_point", "daybook_opening_balance",
+            "employee", "employee_salary_txn",
             "expense_entry", "expense_type", "gstin", "order_tables", "pro_bill_exchange",
             "prod_batch", "prod_batch_updated", "prod_batch_zero_stock_bill", "prod_bill",
             "prod_bill_cancel", "prod_bill_datechange", "prod_bill_details", "prod_bill_due",

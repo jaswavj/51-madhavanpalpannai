@@ -114,16 +114,18 @@ const BillListPage: React.FC = () => {
           <label>To</label>
           <input className="mst-inp" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
-        <div className="mst-fg bl-search">
+        <div className="mst-fg">
           <label>{partyLabel}</label>
-          <i className="fas fa-search" />
-          <input
-            className="mst-inp"
-            type="search"
-            value={q}
-            placeholder={`Search ${partyLabel.toLowerCase()}`}
-            onChange={(e) => setQ(e.target.value)}
-          />
+          <div className="bl-search">
+            <i className="fas fa-search" />
+            <input
+              className="mst-inp"
+              type="search"
+              value={q}
+              placeholder={`Search ${partyLabel.toLowerCase()}`}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
         </div>
         <button className="mst-btn mst-btn-primary bl-go" type="submit" disabled={loading}>
           {loading ? 'Loading…' : 'Search'}

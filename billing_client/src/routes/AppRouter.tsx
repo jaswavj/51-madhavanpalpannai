@@ -52,6 +52,9 @@ const ExchangeReportPage = lazy(() => import('../billing/pages/admin/ExchangeRep
 const ExpenseTypePage = lazy(() => import('../billing/pages/expense/ExpenseTypePage'));
 const ExpenseEntryPage = lazy(() => import('../billing/pages/expense/ExpenseEntryPage'));
 const ExpenseReportPage = lazy(() => import('../billing/pages/expense/ExpenseReportPage'));
+const EmployeePage = lazy(() => import('../billing/pages/employee/EmployeePage'));
+const SalaryListPage = lazy(() => import('../billing/pages/employee/SalaryListPage'));
+const SalaryReportPage = lazy(() => import('../billing/pages/employee/SalaryReportPage'));
 const ProfitAnalysisPage = lazy(() => import('../billing/pages/statistics/ProfitAnalysisPage'));
 const StatsDashboardPage = lazy(() => import('../billing/pages/statistics/StatsDashboardPage'));
 const CategorySalesPage = lazy(() => import('../billing/pages/statistics/CategorySalesPage'));
@@ -163,6 +166,9 @@ const AppRouter = () => {
               <Route path="expense/type" element={<ExpenseTypePage />} />
               <Route path="expense/entry" element={<ExpenseEntryPage />} />
               <Route path="expense/report" element={<ExpenseReportPage />} />
+              <Route path="employee/add" element={<EmployeePage />} />
+              <Route path="employee/salary" element={<SalaryListPage />} />
+              <Route path="employee/report" element={<SalaryReportPage />} />
               </Route>
               <Route index element={<DefaultAppRedirect />} />
             </Route>

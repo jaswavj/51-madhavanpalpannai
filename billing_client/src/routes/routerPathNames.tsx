@@ -86,4 +86,9 @@ export const routerPathNames = {
   },
   orderList: '/app/order-list',
   list: '/app/list',
+  employee: {
+    add: '/app/employee/add',
+    salary: '/app/employee/salary',
+    report: '/app/employee/report',
+  },
 };

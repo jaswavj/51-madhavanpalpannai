@@ -390,7 +390,9 @@ const PurchasePage: React.FC = () => {
     openPay();
   };
 
-  const unitLabel = product?.unitName ? `Qty (${product.unitName})` : 'Qty';
+  const unitName = (product?.unitName || '').trim();
+  const unitLabel = unitName ? `Qty (${unitName})` : 'Qty';
+  const costLabel = unitName ? `Cost (per ${unitName.toLowerCase()})` : 'Cost';
   const dueWarning = dueAmt > 0.001 ? `Due ${money(dueAmt)} will stay on supplier account.` : undefined;
 
   return (
@@ -482,7 +484,7 @@ const PurchasePage: React.FC = () => {
                 />
               </div>
               <div className="milk-fg">
-                <span className="milk-lbl">Cost</span>
+                <span className="milk-lbl">{costLabel}</span>
                 <input
                   ref={costRef}
                   className="milk-inp milk-inp-lg"

@@ -24,6 +24,7 @@ export const MENU_MODULE = {
   orderList: 11,
   expense: 12,
   list: 13,
+  employee: 14,
 } as const;
 
 export const MENU_SUB = {
@@ -79,6 +80,9 @@ export const MENU_SUB = {
   expenseType: 152,
   expenseEntry: 153,
   expenseReport: 154,
+  addEmployee: 156,
+  salaryList: 157,
+  salaryReport: 158,
 } as const;
 
 /** Create User, Module Permission, Special Permission — only user id 1. */
@@ -116,6 +120,12 @@ export const expandModuleIds = (moduleIds: number[] | undefined): Set<number> =>
   }
   if (allowed.has(MENU_MODULE.billing) || allowed.has(MENU_MODULE.inventory) || allowed.has(MENU_MODULE.salesReports)) {
     allowed.add(MENU_MODULE.list);
+  }
+  if (allowed.has(MENU_MODULE.billing) || allowed.has(MENU_MODULE.expense)) {
+    allowed.add(MENU_MODULE.employee);
+    allowed.add(MENU_SUB.addEmployee);
+    allowed.add(MENU_SUB.salaryList);
+    allowed.add(MENU_SUB.salaryReport);
   }
   return allowed;
 };
@@ -208,6 +218,17 @@ export const billingMenuConfig: MenuItemConfig[] = [
     submenus: [
       { id: 'customer-balance', name: 'Customers Balance', url: routerPathNames.credit.customerBalance, icon: 'fas fa-wallet', moduleId: MENU_SUB.customerBalance },
       { id: 'supplier-payment', name: 'Supplier Payment', url: routerPathNames.credit.supplierPayment, icon: 'fas fa-hand-holding-usd', moduleId: MENU_SUB.supplierPayment },
+    ],
+  },
+  {
+    id: 'employee',
+    name: 'Employee / Salary',
+    icon: 'fas fa-id-card-alt',
+    moduleId: MENU_MODULE.employee,
+    submenus: [
+      { id: 'add-employee', name: 'Add Employee', url: routerPathNames.employee.add, icon: 'fas fa-user-plus', moduleId: MENU_SUB.addEmployee },
+      { id: 'salary-list', name: 'Salary List', url: routerPathNames.employee.salary, icon: 'fas fa-wallet', moduleId: MENU_SUB.salaryList },
+      { id: 'salary-report', name: 'Salary Report', url: routerPathNames.employee.report, icon: 'fas fa-chart-line', moduleId: MENU_SUB.salaryReport },
     ],
   },
   {
