@@ -85,4 +85,5 @@ export const routerPathNames = {
     report: '/app/expense/report',
   },
   orderList: '/app/order-list',
+  list: '/app/list',
 };

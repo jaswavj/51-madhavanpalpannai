@@ -15,6 +15,7 @@ const DefaultAppRedirect = lazy(() =>
 const Dashboard = lazy(() => import('../billing/pages/Dashboard'));
 const BillingPage = lazy(() => import('../billing/pages/BillingPage'));
 const OrderListPage = lazy(() => import('../billing/pages/orders/OrderListPage'));
+const BillListPage = lazy(() => import('../billing/pages/list/BillListPage'));
 const PrintBill = lazy(() => import('../billing/pages/PrintBill'));
 const ProductPage = lazy(() => import('../billing/pages/master/ProductPage'));
 const ConfigMaterialPage = lazy(() => import('../billing/pages/master/ConfigMaterialPage'));
@@ -98,6 +99,7 @@ const AppRouter = () => {
               <Route path="billing" element={<BillingPage />} />
               <Route path="billing/print/:billNo" element={<PrintBill />} />
               <Route path="order-list" element={<OrderListPage />} />
+              <Route path="list" element={<BillListPage />} />
               <Route path="master/category" element={<Navigate to="/app/master/product" replace />} />
               <Route path="master/brands" element={<Navigate to="/app/master/product" replace />} />
               <Route path="master/product" element={<ProductPage />} />

@@ -23,6 +23,7 @@ export const MENU_MODULE = {
   credit: 10,
   orderList: 11,
   expense: 12,
+  list: 13,
 } as const;
 
 export const MENU_SUB = {
@@ -113,6 +114,9 @@ export const expandModuleIds = (moduleIds: number[] | undefined): Set<number> =>
   if (allowed.has(MENU_SUB.sales) || allowed.has(MENU_MODULE.salesReports)) {
     allowed.add(MENU_SUB.loyalty);
   }
+  if (allowed.has(MENU_MODULE.billing) || allowed.has(MENU_MODULE.inventory) || allowed.has(MENU_MODULE.salesReports)) {
+    allowed.add(MENU_MODULE.list);
+  }
   return allowed;
 };
 
@@ -175,19 +179,11 @@ export const billingMenuConfig: MenuItemConfig[] = [
     url: routerPathNames.billing,
   },
   {
-    id: 'master',
-    name: 'Master',
-    icon: 'fas fa-box',
-    moduleId: MENU_MODULE.master,
-    submenus: [
-      { id: 'product', name: 'Product', url: routerPathNames.master.product, icon: 'fas fa-cube', moduleId: MENU_SUB.product },
-      { id: 'config-material', name: 'Config Product Material', url: routerPathNames.master.configMaterial, icon: 'fas fa-cogs', moduleId: MENU_SUB.configMaterial },
-      { id: 'product-master', name: 'Product Master', url: routerPathNames.master.productMaster, icon: 'fas fa-boxes', moduleId: MENU_SUB.productMaster },
-      { id: 'customers', name: 'Customers', url: routerPathNames.master.customers, icon: 'fas fa-users', moduleId: MENU_SUB.customers },
-      { id: 'cafe-tables', name: 'Cafe Tables', url: routerPathNames.master.cafeTables, icon: 'fas fa-chair', moduleId: MENU_SUB.cafeTables },
-      { id: 'units', name: 'Units', url: routerPathNames.master.units, icon: 'fas fa-balance-scale', moduleId: MENU_SUB.units },
-      { id: 'barcode', name: 'Bar Code', url: routerPathNames.master.barCode, icon: 'fas fa-barcode', moduleId: MENU_SUB.barCode },
-    ],
+    id: 'list',
+    name: 'List',
+    icon: 'fas fa-clipboard-list',
+    moduleId: MENU_MODULE.list,
+    url: routerPathNames.list,
   },
   {
     id: 'inventory',
@@ -204,6 +200,32 @@ export const billingMenuConfig: MenuItemConfig[] = [
       { id: 'supplier-payment-report', name: 'Supplier Payment Report', url: routerPathNames.inventory.supplierPaymentReport, icon: 'fas fa-money-check', moduleId: MENU_SUB.supplierPaymentReport },
     ],
   },
+  {
+    id: 'credit',
+    name: 'Credit Management',
+    icon: 'fas fa-money-check-alt',
+    moduleId: MENU_MODULE.credit,
+    submenus: [
+      { id: 'customer-balance', name: 'Customers Balance', url: routerPathNames.credit.customerBalance, icon: 'fas fa-wallet', moduleId: MENU_SUB.customerBalance },
+      { id: 'supplier-payment', name: 'Supplier Payment', url: routerPathNames.credit.supplierPayment, icon: 'fas fa-hand-holding-usd', moduleId: MENU_SUB.supplierPayment },
+    ],
+  },
+  {
+    id: 'master',
+    name: 'Master',
+    icon: 'fas fa-box',
+    moduleId: MENU_MODULE.master,
+    submenus: [
+      { id: 'product', name: 'Product', url: routerPathNames.master.product, icon: 'fas fa-cube', moduleId: MENU_SUB.product },
+      { id: 'config-material', name: 'Config Product Material', url: routerPathNames.master.configMaterial, icon: 'fas fa-cogs', moduleId: MENU_SUB.configMaterial },
+      { id: 'product-master', name: 'Product Master', url: routerPathNames.master.productMaster, icon: 'fas fa-boxes', moduleId: MENU_SUB.productMaster },
+      { id: 'customers', name: 'Customers', url: routerPathNames.master.customers, icon: 'fas fa-users', moduleId: MENU_SUB.customers },
+      { id: 'cafe-tables', name: 'Cafe Tables', url: routerPathNames.master.cafeTables, icon: 'fas fa-chair', moduleId: MENU_SUB.cafeTables },
+      { id: 'units', name: 'Units', url: routerPathNames.master.units, icon: 'fas fa-balance-scale', moduleId: MENU_SUB.units },
+      { id: 'barcode', name: 'Bar Code', url: routerPathNames.master.barCode, icon: 'fas fa-barcode', moduleId: MENU_SUB.barCode },
+    ],
+  },
+
   {
     id: 'statistics',
     name: 'Statistics',
@@ -255,16 +277,6 @@ export const billingMenuConfig: MenuItemConfig[] = [
       { id: 'gst-hsn', name: 'HSN Sales GST', url: routerPathNames.accountReports.gstHsn, icon: 'fas fa-barcode', moduleId: MENU_SUB.gstHsn },
       { id: 'gst-purchase', name: 'Purchase GST', url: routerPathNames.accountReports.gstPurchase, icon: 'fas fa-file-import', moduleId: MENU_SUB.gstPurchase },
       { id: 'gst-purchase-summary', name: 'Purchase GST Summary', url: routerPathNames.accountReports.gstPurchaseSummary, icon: 'fas fa-chart-pie', moduleId: MENU_SUB.gstPurchaseSummary },
-    ],
-  },
-  {
-    id: 'credit',
-    name: 'Credit Management',
-    icon: 'fas fa-money-check-alt',
-    moduleId: MENU_MODULE.credit,
-    submenus: [
-      { id: 'customer-balance', name: 'Customers Balance', url: routerPathNames.credit.customerBalance, icon: 'fas fa-wallet', moduleId: MENU_SUB.customerBalance },
-      { id: 'supplier-payment', name: 'Supplier Payment', url: routerPathNames.credit.supplierPayment, icon: 'fas fa-hand-holding-usd', moduleId: MENU_SUB.supplierPayment },
     ],
   },
   {
