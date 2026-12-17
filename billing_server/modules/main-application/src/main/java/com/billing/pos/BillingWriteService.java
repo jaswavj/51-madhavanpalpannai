@@ -96,6 +96,7 @@ public class BillingWriteService {
                     billId, line.getId(), line.getQty(), line.getPrice(), nz(line.getDiscount()),
                     nz(line.getTotal()), gst, cost, nz(line.getCommission())
             );
+            updateProductMrp(line.getId(), line.getBatchId(), line.getPrice());
         }
 
         jdbcTemplate.update(
@@ -402,6 +403,7 @@ public class BillingWriteService {
                     billId, line.getId(), line.getQty(), line.getPrice(), nz(line.getDiscount()),
                     nz(line.getTotal()), gst, cost, nz(line.getCommission())
             );
+            updateProductMrp(line.getId(), line.getBatchId(), line.getPrice());
         }
 
         int payUpdated = jdbcTemplate.update(
@@ -802,6 +804,26 @@ public class BillingWriteService {
                 productId
         );
         return gst == null ? 0 : gst;
+    }
+
+    public boolean updateProductMrp(Long productId, Long batchId, Double mrp) {
+        if (productId == null || productId <= 0) {
+            throw new RuntimeException("Product is required");
+        }
+        double value = nz(mrp);
+        if (value < 0) {
+            throw new RuntimeException("MRP cannot be negative");
+        }
+        int updated;
+        if (batchId != null && batchId > 0) {
+            updated = jdbcTemplate.update("UPDATE prod_batch SET mrp = ? WHERE product_id = ? AND id = ?", value, productId, batchId);
+        } else {
+            updated = jdbcTemplate.update("UPDATE prod_batch SET mrp = ? WHERE product_id = ?", value, productId);
+        }
+        if (updated <= 0) {
+            throw new RuntimeException("Could not update MRP");
+        }
+        return true;
     }
 
     private double productCost(Long productId, Long batchId) {

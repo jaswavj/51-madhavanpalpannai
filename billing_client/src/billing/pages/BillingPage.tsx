@@ -37,7 +37,6 @@ const emptyToDash = (v?: string) => (!v || v === '-' ? '' : v);
 const BillingPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [priceEditable, setPriceEditable] = useState(true);
   const [taxEnabled, setTaxEnabled] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState(0);
@@ -89,7 +88,6 @@ const BillingPage: React.FC = () => {
   useEffect(() => {
     api.options().then((res: any) => {
       if (res?.success && res.data) {
-        setPriceEditable(res.data.isEditablePrice !== 0);
         setTaxEnabled(res.data.isTax !== 0);
       }
     }).catch(() => undefined);
@@ -279,7 +277,25 @@ const BillingPage: React.FC = () => {
     ) : null
   );
 
+  const applyMrp = (id: number, value: number) => {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, mrp: value } : p)));
+  };
+
+  const persistMrp = async (id: number, batchId: number, value: number) => {
+    if (!(id > 0) || !Number.isFinite(value) || value < 0) return;
+    try {
+      await api.updateProductMrp(id, value, batchId);
+      applyMrp(id, value);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.data?.error || e?.message || 'Could not update MRP');
+    }
+  };
+
   const onProductChange = (id: number) => {
+    if (product && Number.isFinite(priceVal) && priceVal >= 0) {
+      applyMrp(product.id, priceVal);
+      void persistMrp(product.id, product.batchId, priceVal);
+    }
     const next = products.find((p) => p.id === id);
     setProductId(id);
     if (next) setPrice(String(next.mrp ?? 0));
@@ -400,6 +416,7 @@ const BillingPage: React.FC = () => {
         ? await api.updateBill(editBillId, payload)
         : await api.saveBill(payload);
       if (res?.success) {
+        applyMrp(product.id, priceVal);
         setSavedNo(res.data.billDisplay);
         toast.success(editBillId ? `Bill updated: ${res.data.billDisplay}` : `Bill saved: ${res.data.billDisplay}`);
       } else {
@@ -480,12 +497,8 @@ const BillingPage: React.FC = () => {
   const onQtyKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (priceEditable) {
-      priceRef.current?.focus();
-      priceRef.current?.select();
-    } else {
-      openPay();
-    }
+    priceRef.current?.focus();
+    priceRef.current?.select();
   };
 
   const onPriceKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -626,7 +639,7 @@ const BillingPage: React.FC = () => {
                 />
               </div>
               <div className="milk-fg">
-                <span className="milk-lbl">Rate</span>
+                <span className="milk-lbl">MRP</span>
                 <input
                   ref={priceRef}
                   className="milk-inp milk-inp-lg"
@@ -634,8 +647,14 @@ const BillingPage: React.FC = () => {
                   min="0"
                   step="0.01"
                   value={price}
-                  readOnly={!priceEditable}
-                  onChange={(e) => setPrice(e.target.value)}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    const next = Number(e.target.value);
+                    if (product && Number.isFinite(next) && next >= 0) applyMrp(product.id, next);
+                  }}
+                  onBlur={() => {
+                    if (product && price.trim() !== '') void persistMrp(product.id, product.batchId, priceVal);
+                  }}
                   onKeyDown={onPriceKey}
                 />
               </div>

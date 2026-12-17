@@ -11,6 +11,8 @@ export class BillingApiService {
   productStock = (id: number) => this.http.get(`/v1/billing/products/${id}/stock`);
   productHistory = (id: number, customerId?: number) =>
     this.http.get(`/v1/billing/products/${id}/history${customerId ? `?customerId=${customerId}` : ''}`);
+  updateProductMrp = (id: number, mrp: number, batchId?: number) =>
+    this.http.post(`/v1/billing/products/${id}/mrp`, { mrp, batchId: batchId || 0 });
   searchCustomers = (query?: string, phone?: string) => {
     const params = new URLSearchParams();
     if (query) params.set('query', query);

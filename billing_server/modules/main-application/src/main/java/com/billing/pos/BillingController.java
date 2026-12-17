@@ -2,6 +2,7 @@ package com.billing.pos;
 
 import com.billing.core.response.ResponseDO;
 import com.billing.pos.dto.HoldBillRequest;
+import com.billing.pos.dto.ProductMrpRequest;
 import com.billing.pos.dto.SaveBillRequest;
 import com.billing.security.PlatformSecurityContext;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,12 @@ public class BillingController {
     @GetMapping("/products/{id}/stock")
     public ResponseDO productStock(@PathVariable Long id) {
         return ok(readService.productStock(id));
+    }
+
+    @PostMapping("/products/{id}/mrp")
+    public ResponseDO updateProductMrp(@PathVariable Long id, @RequestBody ProductMrpRequest request) {
+        return ok(writeService.updateProductMrp(id, request == null ? null : request.getBatchId(),
+                request == null ? null : request.getMrp()));
     }
 
     @GetMapping("/products/{id}/history")
