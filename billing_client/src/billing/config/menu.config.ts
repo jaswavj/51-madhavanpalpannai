@@ -121,12 +121,6 @@ export const expandModuleIds = (moduleIds: number[] | undefined): Set<number> =>
   if (allowed.has(MENU_MODULE.billing) || allowed.has(MENU_MODULE.inventory) || allowed.has(MENU_MODULE.salesReports)) {
     allowed.add(MENU_MODULE.list);
   }
-  if (allowed.has(MENU_MODULE.billing) || allowed.has(MENU_MODULE.expense)) {
-    allowed.add(MENU_MODULE.employee);
-    allowed.add(MENU_SUB.addEmployee);
-    allowed.add(MENU_SUB.salaryList);
-    allowed.add(MENU_SUB.salaryReport);
-  }
   return allowed;
 };
 

@@ -114,8 +114,6 @@ public class UserModuleCatalog {
         grantIfHasModule(9, 6);
         grantIfHasModule(13, 1);
         grantIfHasModule(13, 5);
-        grantIfHasModule(14, 1);
-        grantIfHasModule(14, 12);
         grantIfHasModule(156, 14);
         grantIfHasModule(157, 14);
         grantIfHasModule(158, 14);
