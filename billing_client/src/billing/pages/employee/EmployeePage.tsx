@@ -8,12 +8,6 @@ import '../BillingPage.css';
 import '../master/Master.css';
 import './Employee.css';
 
-const SALARY_TYPES = [
-  { id: 'daily', label: 'Daily' },
-  { id: 'weekly', label: 'Weekly' },
-  { id: 'monthly', label: 'Monthly' },
-] as const;
-
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -22,18 +16,12 @@ const today = () => {
 const money = (v?: number) =>
   Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const typeLabel = (type?: string) => {
-  const found = SALARY_TYPES.find((t) => t.id === (type || '').toLowerCase());
-  return found ? found.label : type || '—';
-};
-
 const empty = {
   id: 0,
   name: '',
   phone: '',
   address: '',
   salary: '',
-  salaryType: 'monthly',
   joiningDate: today(),
   blockIt: false,
 };
@@ -77,7 +65,6 @@ const EmployeePage: React.FC = () => {
       phone: row.phone || '',
       address: row.address || '',
       salary: row.salary != null ? String(row.salary) : '',
-      salaryType: (row.salaryType || 'monthly').toLowerCase(),
       joiningDate: (row.joiningDate || '').slice(0, 10) || today(),
       blockIt: false,
     });
@@ -116,7 +103,7 @@ const EmployeePage: React.FC = () => {
           phone: form.phone.trim(),
           address: form.address.trim(),
           salary,
-          salaryType: form.salaryType,
+          salaryType: 'monthly',
           joiningDate: form.joiningDate,
         });
         toast.success(form.id ? 'Employee updated' : 'Employee added');
@@ -164,7 +151,6 @@ const EmployeePage: React.FC = () => {
                 <th>Name</th>
                 <th style={{ width: 140 }}>Phone</th>
                 <th>Address</th>
-                <th style={{ width: 110 }}>Type</th>
                 <th style={{ width: 120 }}>Salary</th>
                 <th style={{ width: 120 }}>Joined</th>
                 <th style={{ width: 72 }}></th>
@@ -173,7 +159,7 @@ const EmployeePage: React.FC = () => {
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="mst-empty">
+                  <td colSpan={7} className="mst-empty">
                     <div className="prd-empty">
                       No employees yet.
                       <div style={{ marginTop: 12 }}>
@@ -191,7 +177,6 @@ const EmployeePage: React.FC = () => {
                   <td><strong>{row.name}</strong></td>
                   <td>{row.phone || '—'}</td>
                   <td>{row.address || '—'}</td>
-                  <td>{typeLabel(row.salaryType)}</td>
                   <td>₹ {money(row.salary)}</td>
                   <td>{(row.joiningDate || '').slice(0, 10) || '—'}</td>
                   <td>
@@ -229,7 +214,7 @@ const EmployeePage: React.FC = () => {
               </div>
               <div className="emp-card-sal">
                 ₹ {money(row.salary)}
-                <small>{typeLabel(row.salaryType)}</small>
+                <small>Monthly</small>
               </div>
             </div>
             {row.address ? <p className="emp-card-addr">{row.address}</p> : null}
@@ -260,8 +245,8 @@ const EmployeePage: React.FC = () => {
                 <label>Joining date <span className="req">*</span></label>
                 <input className="mst-inp" type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} />
               </div>
-              <div className="mst-fg">
-                <label>Salary (₹) <span className="req">*</span></label>
+              <div className="mst-fg span-2">
+                <label>Monthly salary (₹) <span className="req">*</span></label>
                 <input
                   className="mst-inp"
                   inputMode="decimal"
@@ -269,14 +254,6 @@ const EmployeePage: React.FC = () => {
                   onChange={(e) => setForm({ ...form, salary: e.target.value })}
                   placeholder="0.00"
                 />
-              </div>
-              <div className="mst-fg">
-                <label>Salary type <span className="req">*</span></label>
-                <select className="mst-sel" value={form.salaryType} onChange={(e) => setForm({ ...form, salaryType: e.target.value })}>
-                  {SALARY_TYPES.map((t) => (
-                    <option key={t.id} value={t.id}>{t.label}</option>
-                  ))}
-                </select>
               </div>
               <div className="mst-fg span-2">
                 <label>Address</label>

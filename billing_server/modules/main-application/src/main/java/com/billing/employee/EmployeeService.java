@@ -465,11 +465,7 @@ public class EmployeeService {
     }
 
     private String normalizeType(String type) {
-        String value = type == null ? "" : type.trim().toLowerCase();
-        if (value.equals("daily") || value.equals("weekly") || value.equals("monthly")) {
-            return value;
-        }
-        throw new RuntimeException("Select salary type: daily, weekly or monthly");
+        return "monthly";
     }
 
     private String required(String value, String message) {

@@ -25,34 +25,8 @@ const monthRange = (offset = 0) => {
   return { from: ymd(from), to: ymd(to) };
 };
 
-const weekRange = () => {
-  const now = new Date();
-  const day = now.getDay() || 7;
-  const from = new Date(now);
-  from.setDate(now.getDate() - day + 1);
-  const to = new Date(from);
-  to.setDate(from.getDate() + 6);
-  return { from: ymd(from), to: ymd(to) };
-};
-
-type PayCycle = 'monthly' | 'weekly' | 'daily';
-type PeriodTab = 'month' | 'week' | 'day';
-
-const TABS: { id: PeriodTab; label: string; type: PayCycle; range: () => { from: string; to: string } }[] = [
-  { id: 'month', label: 'This month', type: 'monthly', range: () => monthRange(0) },
-  { id: 'week', label: 'This week', type: 'weekly', range: weekRange },
-  { id: 'day', label: 'Today', type: 'daily', range: () => ({ from: today(), to: today() }) },
-];
-
 const money = (v?: number) =>
   Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const typeLabel = (type?: string) => {
-  const t = (type || '').toLowerCase();
-  if (t === 'daily') return 'Daily';
-  if (t === 'weekly') return 'Weekly';
-  return 'Monthly';
-};
 
 const fmtDate = (d?: string) => {
   if (!d) return '—';
@@ -70,7 +44,6 @@ type Modal =
 
 const SalaryListPage: React.FC = () => {
   const initial = monthRange(0);
-  const [tab, setTab] = useState<PeriodTab>('month');
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [q, setQ] = useState('');
@@ -89,13 +62,11 @@ const SalaryListPage: React.FC = () => {
   const [payDate, setPayDate] = useState(today);
   const [useAdvance, setUseAdvance] = useState(true);
 
-  const payCycle = TABS.find((t) => t.id === tab)?.type || 'monthly';
-
-  const load = useCallback(async (nextFrom: string, nextTo: string, nextType: PayCycle) => {
+  const load = useCallback(async (nextFrom: string, nextTo: string) => {
     if (!nextFrom || !nextTo) return;
     setLoading(true);
     try {
-      const data = employeeData<SalaryListData>(await employeeApi.salaryList(nextFrom, nextTo, nextType));
+      const data = employeeData<SalaryListData>(await employeeApi.salaryList(nextFrom, nextTo, 'monthly'));
       setRows(data.items || []);
       setSummary(data.summary || emptySummary);
     } catch (err) {
@@ -108,26 +79,16 @@ const SalaryListPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    load(from, to, payCycle);
-  }, [load, from, to, payCycle]);
+    load(from, to);
+  }, [load, from, to]);
 
   const visible = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return rows.filter((r) => {
-      if ((r.salaryType || '').toLowerCase() !== payCycle) return false;
-      if (!term) return true;
-      return (r.name || '').toLowerCase().includes(term) || (r.phone || '').toLowerCase().includes(term);
-    });
-  }, [rows, q, payCycle]);
-
-  const applyTab = (next: PeriodTab) => {
-    const found = TABS.find((t) => t.id === next);
-    if (!found) return;
-    const range = found.range();
-    setTab(next);
-    setFrom(range.from);
-    setTo(range.to);
-  };
+    if (!term) return rows;
+    return rows.filter((r) =>
+      (r.name || '').toLowerCase().includes(term) || (r.phone || '').toLowerCase().includes(term)
+    );
+  }, [rows, q]);
 
   const openAdvance = (row: SalaryRow) => {
     setAdvAmount('');
@@ -191,7 +152,7 @@ const SalaryListPage: React.FC = () => {
       });
       toast.success('Advance given');
       setModal(null);
-      await load(from, to, payCycle);
+      await load(from, to);
     } catch (err) {
       toast.error(employeeError(err, 'Could not save advance'));
     } finally {
@@ -230,7 +191,7 @@ const SalaryListPage: React.FC = () => {
       });
       toast.success('Salary paid');
       setModal(null);
-      await load(from, to, payCycle);
+      await load(from, to);
     } catch (err) {
       toast.error(employeeError(err, 'Could not pay salary'));
     } finally {
@@ -258,27 +219,13 @@ const SalaryListPage: React.FC = () => {
           <h2 className="mst-title" style={{ margin: 0 }}>
             <i className="fas fa-wallet" /> Salary List
           </h2>
-          <div className="mst-note">This month = monthly staff · This week = weekly · Today = daily.</div>
-        </div>
-        <div className="emp-chips" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`mst-btn ${tab === t.id ? 'mst-btn-primary' : 'mst-btn-outline'}`}
-              onClick={() => applyTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
+          <div className="mst-note">Monthly salary for the selected dates.</div>
         </div>
       </div>
 
       <form
         className="mst-card mst-card-b bl-filters emp-filters"
-        onSubmit={(e) => { e.preventDefault(); load(from, to, payCycle); }}
+        onSubmit={(e) => { e.preventDefault(); load(from, to); }}
       >
         <div className="mst-fg">
           <label>From</label>
@@ -336,8 +283,8 @@ const SalaryListPage: React.FC = () => {
       {visible.length === 0 && (
         <div className="bl-empty">
           <i className="fas fa-wallet" />
-          <strong>{loading ? 'Loading salary…' : `No ${payCycle} employees`}</strong>
-          {!loading && `Only ${payCycle} staff show on this tab. Add an employee with ${payCycle} salary, or switch tab.`}
+          <strong>{loading ? 'Loading salary…' : 'No employees'}</strong>
+          {!loading && 'Add employees first, then pay salary and advances from here.'}
         </div>
       )}
 
@@ -348,7 +295,7 @@ const SalaryListPage: React.FC = () => {
               <div className="bl-card-top">
                 <div>
                   <h3 className="bl-party">{row.name}</h3>
-                  <p className="bl-bill">{row.phone || 'No phone'} · {typeLabel(row.salaryType)} ₹ {money(row.salary)}</p>
+                  <p className="bl-bill">{row.phone || 'No phone'} · Monthly ₹ {money(row.salary)}</p>
                   <p className="bl-date">Joined {fmtDate(row.joiningDate)}</p>
                 </div>
                 <div className="bl-amt">
