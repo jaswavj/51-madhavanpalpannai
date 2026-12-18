@@ -15,6 +15,7 @@ export type PurchaseHeader = {
   userName?: string;
   entryDate?: string;
   entryTime?: string;
+  collectTime?: string;
 };
 
 type Line = {
@@ -86,6 +87,12 @@ const PurchaseDetailModal: React.FC<Props> = ({ header, onClose }) => {
                 <div className="bdm-meta-item">
                   <span>Invoice date</span>
                   <strong>{header.invoiceDate}</strong>
+                </div>
+              ) : null}
+              {header.collectTime ? (
+                <div className="bdm-meta-item">
+                  <span>Collect time</span>
+                  <strong>{header.collectTime}</strong>
                 </div>
               ) : null}
               {header.userName ? (

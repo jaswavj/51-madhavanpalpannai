@@ -51,14 +51,14 @@ public class BillListService {
         });
     }
 
-    public Map<String, Object> purchases(String from, String to, String q, int page, int size) {
+    public Map<String, Object> purchases(String from, String to, String q, String collectTime, int page, int size) {
         String fromDate = required(from, "From date is required");
         String toDate = required(to, "To date is required");
         String term = q == null ? "" : q.trim();
         String sql = "SELECT a.id, a.invno, a.prno, IFNULL(c.name, '') AS party_name, a.ent_date, a.invdate, "
                 + "COALESCE((SELECT SUM(pd.quantity) FROM prod_purchase_details pd WHERE pd.prid = a.id), 0) AS qty, "
                 + "COALESCE((SELECT SUM(pd.totalamt) FROM prod_purchase_details pd WHERE pd.prid = a.id), 0) AS amount, "
-                + "a.total AS total "
+                + "a.total AS total, IFNULL(a.milk_collect_time,'') AS collect_time "
                 + "FROM prod_purchase a JOIN prod_supplier c ON c.id = a.deal_id "
                 + "WHERE IFNULL(a.is_cancelled, 0) = 0 AND a.invno != '' AND a.ent_date BETWEEN ? AND ? ";
         List<Object> args = new ArrayList<>();
@@ -70,6 +70,11 @@ public class BillListService {
             args.add(like);
             args.add(like);
             args.add(like);
+        }
+        String slot = collectTime == null ? "" : collectTime.trim().toLowerCase();
+        if (slot.equals("morning") || slot.equals("evening")) {
+            sql += "AND IFNULL(a.milk_collect_time,'morning') = ? ";
+            args.add(slot);
         }
         sql += "ORDER BY a.ent_date DESC, a.id DESC";
         return paged(sql, args, page, size, (rs, i) -> {
@@ -83,6 +88,8 @@ public class BillListService {
             row.put("qty", rs.getDouble("qty"));
             row.put("amount", rs.getDouble("amount"));
             row.put("total", rs.getDouble("total"));
+            String collect = nz(rs.getString("collect_time"));
+            row.put("collectTime", "evening".equalsIgnoreCase(collect) ? "Evening" : "Morning");
             return row;
         });
     }

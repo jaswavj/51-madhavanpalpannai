@@ -91,9 +91,10 @@ public class InventoryController {
     public ResponseDO purchaseReport(@RequestParam String from,
                                      @RequestParam String to,
                                      @RequestParam(required = false) Long supplierId,
+                                     @RequestParam(required = false) String collectTime,
                                      @RequestParam(defaultValue = "0") int page,
                                      @RequestParam(defaultValue = "25") int size) {
-        return ok(JdbcPageHelper.slice(inventoryService.purchaseReport(from, to, supplierId), page, size));
+        return ok(JdbcPageHelper.slice(inventoryService.purchaseReport(from, to, supplierId, collectTime), page, size));
     }
 
     @GetMapping("/purchases/{id}")

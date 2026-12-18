@@ -50,6 +50,7 @@ const PurchasePage: React.FC = () => {
   const [hitIndex, setHitIndex] = useState(0);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(today());
+  const [collectTime, setCollectTime] = useState<'morning' | 'evening'>('morning');
 
   const [products, setProducts] = useState<Product[]>([]);
   const [product, setProduct] = useState<Product | null>(null);
@@ -252,6 +253,7 @@ const PurchasePage: React.FC = () => {
     setBusy(false);
     setSavedNo('');
     setInvoiceDate(today());
+    setCollectTime('morning');
     applyProduct(products[0] || product);
     try {
       const no = invData<string>(await inventoryApi.nextInvoice());
@@ -347,6 +349,7 @@ const PurchasePage: React.FC = () => {
           supplierId: dealId,
           invoiceNo: invoiceNo.trim(),
           invoiceDate,
+          collectTime,
           payType: Number(mode),
           bankId: mode === '1' ? 0 : Number(bankType),
           grandTotal: total,
@@ -451,6 +454,24 @@ const PurchasePage: React.FC = () => {
           </section>
 
           <section className="milk-section">
+            <p className="milk-section-title">Collect time</p>
+            <div className="milk-time" role="tablist">
+              {(['morning', 'evening'] as const).map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  role="tab"
+                  aria-selected={collectTime === slot}
+                  className={`milk-time-btn${collectTime === slot ? ' on' : ''}`}
+                  onClick={() => setCollectTime(slot)}
+                >
+                  {slot === 'morning' ? 'Morning' : 'Evening'}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="milk-section">
             <p className="milk-section-title">Milk</p>
             {products.length > 1 ? (
               <div className="milk-fg milk-fg-full">
@@ -541,6 +562,13 @@ const PurchasePage: React.FC = () => {
               <div className="pos-fg">
                 <span className="pos-lbl">Date</span>
                 <input className="pos-inp" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+              </div>
+              <div className="pos-fg">
+                <span className="pos-lbl">Collect</span>
+                <select className="pos-inp" value={collectTime} onChange={(e) => setCollectTime(e.target.value as 'morning' | 'evening')}>
+                  <option value="morning">Morning</option>
+                  <option value="evening">Evening</option>
+                </select>
               </div>
             </div>
           )}

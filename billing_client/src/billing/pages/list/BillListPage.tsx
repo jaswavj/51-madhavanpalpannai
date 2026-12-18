@@ -39,6 +39,7 @@ const BillListPage: React.FC = () => {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [q, setQ] = useState('');
+  const [collectTime, setCollectTime] = useState('');
   const [rows, setRows] = useState<BillListRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -47,11 +48,14 @@ const BillListPage: React.FC = () => {
   const [openPurchase, setOpenPurchase] = useState<BillListRow | null>(null);
   const { openBill, billModal } = useBillDetail();
 
-  const load = useCallback(async (nextTab: Tab, nextFrom: string, nextTo: string, nextQ: string, p: number) => {
+  const load = useCallback(async (
+    nextTab: Tab, nextFrom: string, nextTo: string, nextQ: string, nextCollect: string, p: number,
+  ) => {
     setLoading(true);
     try {
-      const fetch = nextTab === 'sales' ? billListApi.sales : billListApi.purchases;
-      const pg = billListPage(await fetch(nextFrom, nextTo, nextQ, p, DEFAULT_PAGE_SIZE));
+      const pg = nextTab === 'sales'
+        ? billListPage(await billListApi.sales(nextFrom, nextTo, nextQ, p, DEFAULT_PAGE_SIZE))
+        : billListPage(await billListApi.purchases(nextFrom, nextTo, nextQ, nextCollect, p, DEFAULT_PAGE_SIZE));
       setRows(pg.items);
       setTotal(pg.total);
       setPage(p);
@@ -67,9 +71,9 @@ const BillListPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => load(tab, from, to, q, 0), 250);
+    const timer = window.setTimeout(() => load(tab, from, to, q, collectTime, 0), 250);
     return () => window.clearTimeout(timer);
-  }, [load, tab, from, to, q]);
+  }, [load, tab, from, to, q, collectTime]);
 
   const openRow = (row: BillListRow) => {
     if (tab === 'sales') openBill(row.billNo);
@@ -94,7 +98,7 @@ const BillListPage: React.FC = () => {
               role="tab"
               aria-selected={tab === t.id}
               className={`bl-tab${tab === t.id ? ' on' : ''}${t.id === 'purchases' ? ' purchase' : ''}`}
-              onClick={() => { setTab(t.id); setQ(''); setOpenPurchase(null); }}
+              onClick={() => { setTab(t.id); setQ(''); setCollectTime(''); setOpenPurchase(null); }}
             >
               <i className={t.icon} /> {t.label}
             </button>
@@ -103,8 +107,8 @@ const BillListPage: React.FC = () => {
       </div>
 
       <form
-        className="mst-card mst-card-b bl-filters"
-        onSubmit={(e) => { e.preventDefault(); load(tab, from, to, q, 0); }}
+        className={`mst-card mst-card-b bl-filters${purchase ? ' purchase' : ''}`}
+        onSubmit={(e) => { e.preventDefault(); load(tab, from, to, q, collectTime, 0); }}
       >
         <div className="mst-fg">
           <label>From</label>
@@ -127,6 +131,16 @@ const BillListPage: React.FC = () => {
             />
           </div>
         </div>
+        {purchase && (
+          <div className="mst-fg bl-collect">
+            <label>Collect time</label>
+            <select className="mst-sel" value={collectTime} onChange={(e) => setCollectTime(e.target.value)}>
+              <option value="">All</option>
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+            </select>
+          </div>
+        )}
         <button className="mst-btn mst-btn-primary bl-go" type="submit" disabled={loading}>
           {loading ? 'Loading…' : 'Search'}
         </button>
@@ -175,7 +189,10 @@ const BillListPage: React.FC = () => {
                     {purchase ? 'Purchase' : 'Sales'} #{row.billNo}
                     {purchase && row.prno ? ` · ${row.prno}` : ''}
                   </p>
-                  <p className="bl-date">{fmtDate(row.date)}</p>
+                  <p className="bl-date">
+                    {fmtDate(row.date)}
+                    {purchase && row.collectTime ? ` · ${row.collectTime}` : ''}
+                  </p>
                 </div>
                 <div className="bl-amt">
                   ₹ {money(row.total)}
@@ -206,7 +223,7 @@ const BillListPage: React.FC = () => {
               {' · '}Total <b>₹ {money(pageTotal)}</b>
             </span>
           </div>
-          <ListPagination page={page} size={DEFAULT_PAGE_SIZE} total={total} onChange={(p) => load(tab, from, to, q, p)} />
+          <ListPagination page={page} size={DEFAULT_PAGE_SIZE} total={total} onChange={(p) => load(tab, from, to, q, collectTime, p)} />
         </div>
       )}
 
@@ -221,6 +238,7 @@ const BillListPage: React.FC = () => {
             total: openPurchase.total,
             userName: '',
             entryDate: openPurchase.date,
+            collectTime: openPurchase.collectTime,
           }}
           onClose={() => setOpenPurchase(null)}
         />

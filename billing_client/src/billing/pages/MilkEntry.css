@@ -71,6 +71,33 @@
   color: var(--color-text-muted);
 }
 
+.milk-time {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-page));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border-radius: 12px;
+}
+
+.milk-time-btn {
+  height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.milk-time-btn.on {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-primary) 28%, transparent);
+}
+
 .milk-grid {
   display: grid;
   grid-template-columns: 1.2fr 0.9fr;

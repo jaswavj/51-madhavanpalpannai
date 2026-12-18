@@ -20,6 +20,7 @@ type Row = {
   userName: string;
   supplierName: string;
   prno: string;
+  collectTime?: string;
 };
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (v?: number) =>
@@ -30,6 +31,7 @@ const PurchaseReportPage: React.FC = () => {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [supplierId, setSupplierId] = useState('0');
+  const [collectTime, setCollectTime] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -42,7 +44,7 @@ const PurchaseReportPage: React.FC = () => {
   const search = async (p = 0) => {
     try {
       const pg = invPage<Row>(await inventoryApi.purchaseReport(
-        from, to, supplierId === '0' ? undefined : Number(supplierId), p, DEFAULT_PAGE_SIZE,
+        from, to, supplierId === '0' ? undefined : Number(supplierId), collectTime || undefined, p, DEFAULT_PAGE_SIZE,
       ));
       setRows(pg.items);
       setTotal(pg.total);
@@ -79,6 +81,14 @@ const PurchaseReportPage: React.FC = () => {
               ))}
             </select>
           </div>
+          <div className="mst-fg">
+            <label>Collect time</label>
+            <select className="mst-sel" value={collectTime} onChange={(e) => setCollectTime(e.target.value)}>
+              <option value="">All</option>
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+            </select>
+          </div>
           <div className="mst-actions">
             <button className="mst-btn mst-btn-primary" type="button" onClick={() => search(0)}>Generate Report</button>
             <ReportActions
@@ -88,7 +98,8 @@ const PurchaseReportPage: React.FC = () => {
                 name: 'Purchases',
                 columns: [
                   { key: 'invoiceNo', label: 'Inv No' }, { key: 'invoiceDate', label: 'Invoice Date' },
-                  { key: 'supplierName', label: 'Supplier' }, { key: 'total', label: 'Total', num: true },
+                  { key: 'supplierName', label: 'Supplier' }, { key: 'collectTime', label: 'Collect' },
+                  { key: 'total', label: 'Total', num: true },
                   { key: 'paid', label: 'Paid', num: true }, { key: 'balance', label: 'Balance', num: true },
                   { key: 'entryDate', label: 'Date' }, { key: 'entryTime', label: 'Time' }, { key: 'userName', label: 'User' },
                 ],
@@ -107,6 +118,7 @@ const PurchaseReportPage: React.FC = () => {
                 <th>Inv No / GR No</th>
                 <th>Invoice Date</th>
                 <th>Supplier</th>
+                <th>Collect</th>
                 <th className="num">Total</th>
                 <th className="num">Paid</th>
                 <th className="num">Balance</th>
@@ -116,13 +128,14 @@ const PurchaseReportPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={10} className="mst-empty">No purchase records found for the selected period.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={11} className="mst-empty">No purchase records found for the selected period.</td></tr>}
               {rows.map((row, i) => (
                 <tr key={row.id} className="mst-click-row" onClick={() => openDetails(row)}>
                   <td>{page * DEFAULT_PAGE_SIZE + i + 1}</td>
                   <td>{row.invoiceNo}/{row.prno}</td>
                   <td>{row.invoiceDate}</td>
                   <td>{row.supplierName}</td>
+                  <td>{row.collectTime || '—'}</td>
                   <td className="num">{money(row.total)}</td>
                   <td className="num">{money(row.paid)}</td>
                   <td className="num">{money(row.balance)}</td>
@@ -149,6 +162,7 @@ const PurchaseReportPage: React.FC = () => {
             userName: openRow.userName,
             entryDate: openRow.entryDate,
             entryTime: openRow.entryTime,
+            collectTime: openRow.collectTime,
           }}
           onClose={() => setOpenRow(null)}
         />

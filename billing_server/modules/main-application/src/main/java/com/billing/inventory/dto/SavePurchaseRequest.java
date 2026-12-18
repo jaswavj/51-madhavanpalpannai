@@ -17,5 +17,6 @@ public class SavePurchaseRequest {
     private Double bankPaid;
     private Double extraDisc;
     private Double balanceAmount;
+    private String collectTime;
     private List<PurchaseLineRequest> products;
 }

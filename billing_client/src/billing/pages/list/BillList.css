@@ -64,6 +64,10 @@
   margin-bottom: 12px;
 }
 
+.bl-filters.purchase {
+  grid-template-columns: 1fr 1fr minmax(150px, 1.2fr) minmax(120px, 0.8fr) auto;
+}
+
 .bl-filters .mst-fg {
   min-width: 0;
 }
@@ -323,6 +327,7 @@
   }
 
   .bl-filters > .mst-fg:has(.bl-search),
+  .bl-filters .bl-collect,
   .bl-go {
     grid-column: 1 / -1;
   }

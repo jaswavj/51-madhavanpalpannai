@@ -10,6 +10,7 @@ export type BillListRow = {
   date: string;
   time?: string;
   invoiceDate?: string;
+  collectTime?: string;
   qty: number;
   amount: number;
   total: number;
@@ -32,8 +33,8 @@ export class BillListApiService {
   sales = (from: string, to: string, q = '', page = 0, size = 25) =>
     this.http.get(`/v1/list/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q })}`);
 
-  purchases = (from: string, to: string, q = '', page = 0, size = 25) =>
-    this.http.get(`/v1/list/purchases?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q })}`);
+  purchases = (from: string, to: string, q = '', collectTime = '', page = 0, size = 25) =>
+    this.http.get(`/v1/list/purchases?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q, collectTime })}`);
 }
 
 export const billListApi = new BillListApiService();

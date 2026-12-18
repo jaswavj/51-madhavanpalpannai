@@ -20,6 +20,7 @@ import com.billing.branch.BranchScope;
 import com.billing.common.JdbcPageHelper;
 import com.billing.core.pagination.PageResult;
 import com.billing.master.dto.NamedItemData;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -41,6 +42,17 @@ import java.util.Map;
 public class InventoryService {
 
     private final JdbcTemplate jdbcTemplate;
+
+    @PostConstruct
+    public void ensureCollectTimeColumn() {
+        try {
+            jdbcTemplate.execute(
+                    "ALTER TABLE prod_purchase ADD COLUMN milk_collect_time VARCHAR(16) NULL DEFAULT 'morning'"
+            );
+        } catch (Exception ignored) {
+            // column already exists on upgraded shops
+        }
+    }
 
     public List<SupplierData> suppliersAll() {
         return jdbcTemplate.query(
@@ -269,8 +281,8 @@ public class InventoryService {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO prod_purchase(prno,invno,invdate,total,paid,balance,discount,net,ent_uid,pay_type,bank_id,deal_id,offer,offer_date,lr_no,lr_date,lr_name,ent_date,ent_time) " +
-                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())",
+                    "INSERT INTO prod_purchase(prno,invno,invdate,total,paid,balance,discount,net,ent_uid,pay_type,bank_id,deal_id,offer,offer_date,lr_no,lr_date,lr_name,milk_collect_time,ent_date,ent_time) " +
+                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())",
                     Statement.RETURN_GENERATED_KEYS
             );
             ps.setString(1, purchaseNo);
@@ -290,6 +302,7 @@ public class InventoryService {
             ps.setNull(15, java.sql.Types.VARCHAR);
             ps.setNull(16, java.sql.Types.VARCHAR);
             ps.setNull(17, java.sql.Types.VARCHAR);
+            ps.setString(18, normalizeCollectTime(request.getCollectTime()));
             return ps;
         }, keys);
         long purchaseId = requireGeneratedId(keys);
@@ -370,12 +383,13 @@ public class InventoryService {
         return purchaseNo;
     }
 
-    public List<PurchaseReportRow> purchaseReport(String from, String to, Long supplierId) {
+    public List<PurchaseReportRow> purchaseReport(String from, String to, Long supplierId, String collectTime) {
         StringBuilder sql = new StringBuilder(
-                "SELECT a.id, a.invno, a.invdate, a.total, a.paid, a.balance, a.ent_date, a.ent_time, b.user_name, c.name, a.prno " +
-                        "FROM prod_purchase a, users b, prod_supplier c " +
-                        "WHERE a.ent_uid = b.id AND c.id = a.deal_id AND a.ent_date BETWEEN ? AND ? " +
-                        "AND a.is_cancelled = 0 AND a.invno != '' "
+                "SELECT a.id, a.invno, a.invdate, a.total, a.paid, a.balance, a.ent_date, a.ent_time, b.user_name, c.name, a.prno, "
+                        + "IFNULL(a.milk_collect_time,'') "
+                        + "FROM prod_purchase a, users b, prod_supplier c "
+                        + "WHERE a.ent_uid = b.id AND c.id = a.deal_id AND a.ent_date BETWEEN ? AND ? "
+                        + "AND a.is_cancelled = 0 AND a.invno != '' "
         );
         List<Object> args = new ArrayList<>();
         args.add(from);
@@ -383,6 +397,11 @@ public class InventoryService {
         if (supplierId != null && supplierId > 0) {
             sql.append("AND a.deal_id = ? ");
             args.add(supplierId);
+        }
+        String slot = collectTime == null ? "" : collectTime.trim().toLowerCase();
+        if (slot.equals("morning") || slot.equals("evening")) {
+            sql.append("AND IFNULL(a.milk_collect_time,'morning') = ? ");
+            args.add(slot);
         }
         return jdbcTemplate.query(sql.toString(), (rs, i) -> {
             PurchaseReportRow row = new PurchaseReportRow();
@@ -397,6 +416,7 @@ public class InventoryService {
             row.setUserName(rs.getString(9));
             row.setSupplierName(rs.getString(10));
             row.setPrno(rs.getString(11));
+            row.setCollectTime(labelCollectTime(rs.getString(12)));
             return row;
         }, args.toArray());
     }
@@ -761,6 +781,15 @@ public class InventoryService {
                 ? jdbcTemplate.query("SELECT id FROM prod_supplier WHERE name = ? AND id != ?" + BranchScope.and(), (rs, i) -> rs.getLong(1), name, excludeId)
                 : jdbcTemplate.query("SELECT id FROM prod_supplier WHERE name = ?" + BranchScope.and(), (rs, i) -> rs.getLong(1), name);
         return !ids.isEmpty();
+    }
+
+    private String normalizeCollectTime(String value) {
+        String slot = value == null ? "" : value.trim().toLowerCase();
+        return "evening".equals(slot) ? "evening" : "morning";
+    }
+
+    private String labelCollectTime(String value) {
+        return "evening".equalsIgnoreCase(nz(value)) ? "Evening" : "Morning";
     }
 
     private String required(String value, String message) {

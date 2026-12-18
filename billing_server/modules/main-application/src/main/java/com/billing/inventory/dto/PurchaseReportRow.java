@@ -15,4 +15,5 @@ public class PurchaseReportRow {
     private String userName;
     private String supplierName;
     private String prno;
+    private String collectTime;
 }

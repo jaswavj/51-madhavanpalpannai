@@ -20,9 +20,10 @@ export class InventoryApiService {
 
   nextInvoice = () => this.http.get('/v1/inventory/next-purchase-invoice');
   savePurchase = (payload: any) => this.http.post('/v1/inventory/purchases', payload);
-  purchaseReport = (from: string, to: string, supplierId?: number, page = 0, size = 25) => {
+  purchaseReport = (from: string, to: string, supplierId?: number, collectTime?: string, page = 0, size = 25) => {
     const params = new URLSearchParams({ from, to, ...Object.fromEntries(new URLSearchParams(pageQuery(page, size))) });
     if (supplierId) params.set('supplierId', String(supplierId));
+    if (collectTime) params.set('collectTime', collectTime);
     return this.http.get(`/v1/inventory/purchases/report?${params}`);
   };
   purchaseDetails = (id: number) => this.http.get(`/v1/inventory/purchases/${id}`);
