@@ -51,12 +51,12 @@ const BillingPage: React.FC = () => {
 
   const [qty, setQty] = useState('');
   const [price, setPrice] = useState('');
+  const [collectTime, setCollectTime] = useState<'morning' | 'evening'>('morning');
 
   const [mode, setMode] = useState('1');
   const [payType, setPayType] = useState('1');
   const [cashPaid, setCashPaid] = useState('0');
   const [bankPaid, setBankPaid] = useState('0');
-  const autoPay = useRef(true);
   const [payOpen, setPayOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNo, setSavedNo] = useState('');
@@ -118,7 +118,6 @@ const BillingPage: React.FC = () => {
         const data = res.data;
         const items: any[] = data.products || [];
         const first = items[0];
-        autoPay.current = false;
         setEditBillId(data.billId);
         setEditBillNo(data.billDisplay);
         setCustomerName(emptyToDash(data.customerName));
@@ -128,6 +127,7 @@ const BillingPage: React.FC = () => {
         setPayType(String(data.paymentType || 1));
         setCashPaid(money(data.cashPaid || 0));
         setBankPaid(money(data.bankPaid || 0));
+        setCollectTime(String(data.collectTime || '').toLowerCase() === 'evening' ? 'evening' : 'morning');
         if (first) {
           setProductId(first.productId);
           setQty(String(first.qty || ''));
@@ -154,15 +154,9 @@ const BillingPage: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (!autoPay.current) return;
-    if (mode === '1') {
-      setCashPaid(money(total));
-      setBankPaid('0.00');
-    } else if (mode === '2') {
-      setCashPaid('0.00');
-      setBankPaid(money(total));
-    }
-  }, [total, mode, payOpen]);
+    if (mode === '1') setBankPaid('0.00');
+    else if (mode === '2') setCashPaid('0.00');
+  }, [mode]);
 
   useEffect(() => {
     custHitRef.current?.scrollIntoView({ block: 'nearest' });
@@ -302,13 +296,13 @@ const BillingPage: React.FC = () => {
   };
 
   const resetSale = () => {
-    autoPay.current = true;
     setCustomerName('');
     setCustomerPhone('');
     setCustomerId(0);
     setCustomerDue(0);
     clearCustSuggest();
     setQty('');
+    setCollectTime('morning');
     setMode('1');
     setPayType('1');
     setCashPaid('0');
@@ -356,7 +350,10 @@ const BillingPage: React.FC = () => {
 
   const openPay = () => {
     if (!canOpenPay()) return;
-    autoPay.current = true;
+    if (!editBillId) {
+      setCashPaid('0.00');
+      setBankPaid('0.00');
+    }
     setPayOpen(true);
   };
 
@@ -411,6 +408,7 @@ const BillingPage: React.FC = () => {
         balance: dueAmt,
         exchangePointUsed: 0,
         loyaltyPointUsed: 0,
+        collectTime,
       };
       const res: any = editBillId
         ? await api.updateBill(editBillId, payload)
@@ -612,6 +610,24 @@ const BillingPage: React.FC = () => {
           </section>
 
           <section className="milk-section">
+            <p className="milk-section-title">Collect time</p>
+            <div className="milk-time" role="tablist">
+              {(['morning', 'evening'] as const).map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  role="tab"
+                  aria-selected={collectTime === slot}
+                  className={`milk-time-btn${collectTime === slot ? ' on' : ''}`}
+                  onClick={() => setCollectTime(slot)}
+                >
+                  {slot === 'morning' ? 'Morning' : 'Evening'}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="milk-section">
             <p className="milk-section-title">Milk</p>
             {productOptions.length > 1 ? (
               <div className="milk-fg milk-fg-full">
@@ -707,12 +723,23 @@ const BillingPage: React.FC = () => {
           saveLabel={editBillId ? 'Update bill' : 'Save bill'}
           savedLabel="Bill saved"
           warning={dueWarning}
-          extra={customerDue > 0.001 ? (
-            <p className="pos-save-inline pos-save-inline-warn pos-old-due">
-              Old due {rupee(customerDue)}
-              {dueAmt > 0.001 ? ` · After this bill ${rupee(customerDue + dueAmt)}` : ''}
-            </p>
-          ) : null}
+          extra={(
+            <>
+              <div className="pos-fg">
+                <span className="pos-lbl">Collect</span>
+                <select className="pos-inp" value={collectTime} onChange={(e) => setCollectTime(e.target.value as 'morning' | 'evening')}>
+                  <option value="morning">Morning</option>
+                  <option value="evening">Evening</option>
+                </select>
+              </div>
+              {customerDue > 0.001 && (
+                <p className="pos-save-inline pos-save-inline-warn pos-old-due">
+                  Old due {rupee(customerDue)}
+                  {dueAmt > 0.001 ? ` · After this bill ${rupee(customerDue + dueAmt)}` : ''}
+                </p>
+              )}
+            </>
+          )}
           extraActions={(
             <>
               {editBillId > 0 && (
@@ -728,10 +755,10 @@ const BillingPage: React.FC = () => {
               )}
             </>
           )}
-          onMode={(v) => { autoPay.current = true; setMode(v); if (v === '1') setPayType('0'); else if (payType === '0') setPayType('1'); }}
+          onMode={(v) => { setMode(v); if (v === '1') setPayType('0'); else if (payType === '0') setPayType('1'); }}
           onPayType={setPayType}
-          onCash={(v) => { autoPay.current = false; setCashPaid(v); }}
-          onBank={(v) => { autoPay.current = false; setBankPaid(v); }}
+          onCash={setCashPaid}
+          onBank={setBankPaid}
           onClose={closePay}
           onSave={() => void saveBill()}
         />

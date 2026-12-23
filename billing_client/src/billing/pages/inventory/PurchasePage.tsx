@@ -61,7 +61,6 @@ const PurchasePage: React.FC = () => {
   const [bankType, setBankType] = useState('1');
   const [cashPaid, setCashPaid] = useState('0.00');
   const [bankPaid, setBankPaid] = useState('0.00');
-  const autoPay = useRef(true);
   const [payOpen, setPayOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [savedNo, setSavedNo] = useState('');
@@ -117,15 +116,9 @@ const PurchasePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!autoPay.current) return;
-    if (mode === '1') {
-      setCashPaid(money(total));
-      setBankPaid('0.00');
-    } else if (mode === '2') {
-      setCashPaid('0.00');
-      setBankPaid(money(total));
-    }
-  }, [total, mode, payOpen]);
+    if (mode === '1') setBankPaid('0.00');
+    else if (mode === '2') setCashPaid('0.00');
+  }, [mode]);
 
   useEffect(() => {
     hitRef.current?.scrollIntoView({ block: 'nearest' });
@@ -238,7 +231,6 @@ const PurchasePage: React.FC = () => {
   );
 
   const resetPurchase = async () => {
-    autoPay.current = true;
     setSupplierId(0);
     setSupplierName('');
     setSupplierPhone('');
@@ -293,7 +285,8 @@ const PurchasePage: React.FC = () => {
 
   const openPay = () => {
     if (!canOpenPay()) return;
-    autoPay.current = true;
+    setCashPaid('0.00');
+    setBankPaid('0.00');
     setPayOpen(true);
   };
 
@@ -572,10 +565,10 @@ const PurchasePage: React.FC = () => {
               </div>
             </div>
           )}
-          onMode={(v) => { autoPay.current = true; setMode(v); if (v !== '1' && bankType === '0') setBankType('1'); }}
+          onMode={(v) => { setMode(v); if (v !== '1' && bankType === '0') setBankType('1'); }}
           onPayType={setBankType}
-          onCash={(v) => { autoPay.current = false; setCashPaid(v); }}
-          onBank={(v) => { autoPay.current = false; setBankPaid(v); }}
+          onCash={setCashPaid}
+          onBank={setBankPaid}
           onClose={closePay}
           onSave={() => void save()}
         />

@@ -30,8 +30,8 @@ export type BillListPage = PageResult<BillListRow> & {
 export class BillListApiService {
   private http = new HttpClientWrapper();
 
-  sales = (from: string, to: string, q = '', page = 0, size = 25) =>
-    this.http.get(`/v1/list/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q })}`);
+  sales = (from: string, to: string, q = '', collectTime = '', page = 0, size = 25) =>
+    this.http.get(`/v1/list/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q, collectTime })}`);
 
   purchases = (from: string, to: string, q = '', collectTime = '', page = 0, size = 25) =>
     this.http.get(`/v1/list/purchases?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&${pageQuery(page, size, { q, collectTime })}`);

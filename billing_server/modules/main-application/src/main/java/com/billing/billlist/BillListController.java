@@ -18,9 +18,10 @@ public class BillListController {
     public ResponseDO sales(@RequestParam String from,
                             @RequestParam String to,
                             @RequestParam(required = false) String q,
+                            @RequestParam(required = false) String collectTime,
                             @RequestParam(defaultValue = "0") int page,
                             @RequestParam(defaultValue = "25") int size) {
-        return ok(billListService.sales(from, to, q, page, size));
+        return ok(billListService.sales(from, to, q, collectTime, page, size));
     }
 
     @GetMapping("/purchases")

@@ -18,13 +18,13 @@ public class BillListService {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public Map<String, Object> sales(String from, String to, String q, int page, int size) {
+    public Map<String, Object> sales(String from, String to, String q, String collectTime, int page, int size) {
         String fromDate = required(from, "From date is required");
         String toDate = required(to, "To date is required");
         String term = q == null ? "" : q.trim();
         String sql = "SELECT a.id, a.bill_display, IFNULL(a.cusName, '') AS party_name, a.date, a.time, "
                 + "COALESCE((SELECT SUM(d.qty) FROM prod_bill_details d WHERE d.bill_id = a.id), 0) AS qty, "
-                + "a.total AS amount, a.payable AS total "
+                + "a.total AS amount, a.payable AS total, IFNULL(a.milk_collect_time,'') AS collect_time "
                 + "FROM prod_bill a "
                 + "WHERE IFNULL(a.is_cancelled, 0) = 0 AND a.date BETWEEN ? AND ? ";
         List<Object> args = new ArrayList<>();
@@ -35,6 +35,11 @@ public class BillListService {
             String like = "%" + term + "%";
             args.add(like);
             args.add(like);
+        }
+        String slot = collectTime == null ? "" : collectTime.trim().toLowerCase();
+        if (slot.equals("morning") || slot.equals("evening")) {
+            sql += "AND IFNULL(a.milk_collect_time,'morning') = ? ";
+            args.add(slot);
         }
         sql += "ORDER BY a.date DESC, a.time DESC, a.id DESC";
         return paged(sql, args, page, size, (rs, i) -> {
@@ -47,6 +52,8 @@ public class BillListService {
             row.put("qty", rs.getDouble("qty"));
             row.put("amount", rs.getDouble("amount"));
             row.put("total", rs.getDouble("total"));
+            String collect = nz(rs.getString("collect_time"));
+            row.put("collectTime", "evening".equalsIgnoreCase(collect) ? "Evening" : "Morning");
             return row;
         });
     }

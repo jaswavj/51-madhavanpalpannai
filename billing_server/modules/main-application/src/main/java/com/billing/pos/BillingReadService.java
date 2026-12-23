@@ -46,6 +46,7 @@ public class BillingReadService {
         addBillColumn("oldBalance", "DOUBLE(10,3) NOT NULL DEFAULT 0.000");
         addBillColumn("loyalty_earned", "DOUBLE(10,3) NOT NULL DEFAULT 0.000");
         addBillColumn("loyalty_used", "DOUBLE(10,3) NOT NULL DEFAULT 0.000");
+        addBillColumn("milk_collect_time", "VARCHAR(16) NULL DEFAULT 'morning'");
         quotationFlagsReady = true;
     }
 
@@ -357,6 +358,7 @@ public class BillingReadService {
         List<EditBillLoadData> headers = jdbcTemplate.query(
                 "SELECT b.id, b.bill_display, b.cusName, b.cusPhn, b.customerId, b.is_tax_bill, b.extraDisc, " +
                         "b.paymentMode, b.paymentType, b.balance, b.payable, " +
+                        "IFNULL(b.milk_collect_time, 'morning') AS collect_time, " +
                         "IFNULL(pay.cash, 0) AS cash, IFNULL(pay.bank, 0) AS bank, " +
                         "IFNULL(c.name, '') AS cust_name, IFNULL(c.phone_number, '') AS phone, " +
                         "IFNULL(c.exchange_point, 0) AS exchange_point, " +
@@ -386,6 +388,8 @@ public class BillingReadService {
                     data.setPayable(rs.getDouble("payable"));
                     data.setExchangePoint(rs.getDouble("exchange_point"));
                     data.setIsEligibleForCommission(rs.getInt("is_eligible"));
+                    String collect = nz(rs.getString("collect_time"));
+                    data.setCollectTime("evening".equalsIgnoreCase(collect) ? "evening" : "morning");
                     return data;
                 },
                 no

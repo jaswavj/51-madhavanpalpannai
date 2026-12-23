@@ -21,5 +21,6 @@ public class EditBillLoadData {
     private Double payable;
     private Double exchangePoint;
     private Integer isEligibleForCommission;
+    private String collectTime;
     private List<QuotationLineData> products;
 }

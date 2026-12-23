@@ -54,7 +54,7 @@ const BillListPage: React.FC = () => {
     setLoading(true);
     try {
       const pg = nextTab === 'sales'
-        ? billListPage(await billListApi.sales(nextFrom, nextTo, nextQ, p, DEFAULT_PAGE_SIZE))
+        ? billListPage(await billListApi.sales(nextFrom, nextTo, nextQ, nextCollect, p, DEFAULT_PAGE_SIZE))
         : billListPage(await billListApi.purchases(nextFrom, nextTo, nextQ, nextCollect, p, DEFAULT_PAGE_SIZE));
       setRows(pg.items);
       setTotal(pg.total);
@@ -107,16 +107,18 @@ const BillListPage: React.FC = () => {
       </div>
 
       <form
-        className={`mst-card mst-card-b bl-filters${purchase ? ' purchase' : ''}`}
+        className={`mst-card mst-card-b bl-filters${purchase ? ' purchase' : ' sales'}`}
         onSubmit={(e) => { e.preventDefault(); load(tab, from, to, q, collectTime, 0); }}
       >
-        <div className="mst-fg">
-          <label>From</label>
-          <input className="mst-inp" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div className="mst-fg">
-          <label>To</label>
-          <input className="mst-inp" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <div className="bl-dates">
+          <div className="mst-fg">
+            <label>From</label>
+            <input className="mst-inp" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="mst-fg">
+            <label>To</label>
+            <input className="mst-inp" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
         </div>
         <div className="mst-fg">
           <label>{partyLabel}</label>
@@ -131,16 +133,14 @@ const BillListPage: React.FC = () => {
             />
           </div>
         </div>
-        {purchase && (
-          <div className="mst-fg bl-collect">
-            <label>Collect time</label>
-            <select className="mst-sel" value={collectTime} onChange={(e) => setCollectTime(e.target.value)}>
-              <option value="">All</option>
-              <option value="morning">Morning</option>
-              <option value="evening">Evening</option>
-            </select>
-          </div>
-        )}
+        <div className="mst-fg bl-collect">
+          <label>Collect time</label>
+          <select className="mst-sel" value={collectTime} onChange={(e) => setCollectTime(e.target.value)}>
+            <option value="">All</option>
+            <option value="morning">Morning</option>
+            <option value="evening">Evening</option>
+          </select>
+        </div>
         <button className="mst-btn mst-btn-primary bl-go" type="submit" disabled={loading}>
           {loading ? 'Loading…' : 'Search'}
         </button>
@@ -191,7 +191,7 @@ const BillListPage: React.FC = () => {
                   </p>
                   <p className="bl-date">
                     {fmtDate(row.date)}
-                    {purchase && row.collectTime ? ` · ${row.collectTime}` : ''}
+                    {row.collectTime ? ` · ${row.collectTime}` : ''}
                   </p>
                 </div>
                 <div className="bl-amt">

@@ -48,13 +48,14 @@ public class BillingWriteService {
         int priceCategory = request.getPriceCategory() == null ? 3 : request.getPriceCategory();
         String customerName = blankToDash(request.getCustomerName());
         String customerPhn = blankToDash(request.getCustomerPhn());
+        String collectTime = normalizeCollectTime(request.getCollectTime());
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO prod_bill (bill_display, total, extraDisc, exchPoint, payable, paid, uid, DATE, TIME, cusName, prodDisc, cusPhn, " +
-                            "paymentMode, paymentType, balance, is_balance, currentBalance, customerId, price_category, attender_id, is_tax_bill) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            "paymentMode, paymentType, balance, is_balance, currentBalance, customerId, price_category, attender_id, is_tax_bill, milk_collect_time) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS
             );
             ps.setString(1, billNo);
@@ -84,6 +85,7 @@ public class BillingWriteService {
                 ps.setNull(18, java.sql.Types.INTEGER);
             }
             ps.setInt(19, isTaxBill);
+            ps.setString(20, collectTime);
             return ps;
         }, keyHolder);
         long billId = requireGeneratedId(keyHolder);
@@ -369,11 +371,12 @@ public class BillingWriteService {
         int priceCategory = request.getPriceCategory() == null ? 3 : request.getPriceCategory();
         String customerName = blankToDash(request.getCustomerName());
         String customerPhn = blankToDash(request.getCustomerPhn());
+        String collectTime = normalizeCollectTime(request.getCollectTime());
 
         jdbcTemplate.update(
                 "UPDATE prod_bill SET total = ?, extraDisc = ?, exchPoint = ?, payable = ?, paid = ?, cusName = ?, prodDisc = ?, cusPhn = ?, " +
                         "paymentMode = ?, paymentType = ?, balance = ?, is_balance = ?, currentBalance = ?, customerId = ?, " +
-                        "price_category = ?, attender_id = ?, is_tax_bill = ? WHERE id = ?",
+                        "price_category = ?, attender_id = ?, is_tax_bill = ?, milk_collect_time = ? WHERE id = ?",
                 nz(request.getPriceTotal()),
                 nz(request.getFinalDiscount()),
                 nz(request.getExchangePointUsed()),
@@ -391,6 +394,7 @@ public class BillingWriteService {
                 priceCategory,
                 request.getAttenderId() != null && request.getAttenderId() > 0 ? request.getAttenderId() : null,
                 isTaxBill,
+                collectTime,
                 billId
         );
 
@@ -852,5 +856,10 @@ public class BillingWriteService {
 
     private String blankToDash(String value) {
         return value == null || value.isBlank() ? "-" : value.trim();
+    }
+
+    private String normalizeCollectTime(String value) {
+        String slot = value == null ? "" : value.trim().toLowerCase();
+        return "evening".equals(slot) ? "evening" : "morning";
     }
 }
