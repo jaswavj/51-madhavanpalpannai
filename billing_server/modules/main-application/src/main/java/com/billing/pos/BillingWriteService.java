@@ -6,12 +6,15 @@ import com.billing.pos.dto.BillLineRequest;
 import com.billing.pos.dto.HoldBillRequest;
 import com.billing.pos.dto.SaveBillRequest;
 import com.billing.pos.dto.SaveBillResponse;
+import com.billing.sms.SmsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -29,6 +32,7 @@ public class BillingWriteService {
     private final JdbcTemplate jdbcTemplate;
     private final BillingReadService readService;
     private final AdminService adminService;
+    private final SmsService smsService;
 
     @Transactional
     public SaveBillResponse saveBill(SaveBillRequest request, Long uid) {
@@ -137,6 +141,7 @@ public class BillingWriteService {
             useExchangePoint(customerId, billId, request.getExchangePointUsed(), uid);
         }
         applyLoyalty(customerId, billId, request, uid);
+        queueEveningSms(request, customerId);
 
         return new SaveBillResponse(billNo, billId);
     }
@@ -856,6 +861,38 @@ public class BillingWriteService {
 
     private String blankToDash(String value) {
         return value == null || value.isBlank() ? "-" : value.trim();
+    }
+
+    private void queueEveningSms(SaveBillRequest request, Long customerId) {
+        if (!"evening".equals(normalizeCollectTime(request.getCollectTime()))) {
+            return;
+        }
+        double qtySum = 0;
+        if (request.getProducts() != null) {
+            for (BillLineRequest line : request.getProducts()) {
+                qtySum += nz(line.getQty());
+            }
+        }
+        final double eveningQty = qtySum;
+        final String phone = request.getCustomerPhn();
+        final Long cid = customerId;
+        Runnable send = () -> {
+            try {
+                smsService.sendEveningMilkSms(phone, cid, eveningQty);
+            } catch (Exception ignored) {
+                // bill already saved; SMS must not fail the sale
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    send.run();
+                }
+            });
+        } else {
+            send.run();
+        }
     }
 
     private String normalizeCollectTime(String value) {
