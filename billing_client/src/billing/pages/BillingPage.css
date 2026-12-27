@@ -192,7 +192,11 @@
 }
 
 .pos-purchase-bill-row {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 0.9fr);
+}
+
+.pos-bill-dt-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
 }
 
 .pos-invoice-row {
@@ -909,7 +913,8 @@
   }
 
   .pos-save-customer-row,
-  .pos-purchase-bill-row {
+  .pos-purchase-bill-row,
+  .pos-bill-dt-row {
     grid-template-columns: 1fr;
     gap: 10px;
   }

@@ -7,6 +7,7 @@ import { BillingApiService } from '../../api/billing/billing-api-service';
 import { handleThermalDispatch } from '../../api/billing/local-print-agent';
 import { routerPathNames } from '../../routes/routerPathNames';
 import MilkPayModal from '../components/MilkPayModal';
+import { localDate, localTime, toSqlTime, toTimeInput } from '../components/milkDateTime';
 import { openBillWhatsApp } from '../components/whatsAppBill';
 import { A4Invoice } from './A4Invoice';
 import './BillingPage.css';
@@ -52,6 +53,8 @@ const BillingPage: React.FC = () => {
   const [qty, setQty] = useState('');
   const [price, setPrice] = useState('');
   const [collectTime, setCollectTime] = useState<'morning' | 'evening'>('morning');
+  const [billDate, setBillDate] = useState(localDate);
+  const [billTime, setBillTime] = useState(localTime);
 
   const [mode, setMode] = useState('1');
   const [payType, setPayType] = useState('1');
@@ -128,6 +131,8 @@ const BillingPage: React.FC = () => {
         setCashPaid(money(data.cashPaid || 0));
         setBankPaid(money(data.bankPaid || 0));
         setCollectTime(String(data.collectTime || '').toLowerCase() === 'evening' ? 'evening' : 'morning');
+        if (data.billDate) setBillDate(String(data.billDate).slice(0, 10));
+        if (data.billTime) setBillTime(toTimeInput(String(data.billTime)));
         if (first) {
           setProductId(first.productId);
           setQty(String(first.qty || ''));
@@ -303,6 +308,8 @@ const BillingPage: React.FC = () => {
     clearCustSuggest();
     setQty('');
     setCollectTime('morning');
+    setBillDate(localDate());
+    setBillTime(localTime());
     setMode('1');
     setPayType('1');
     setCashPaid('0');
@@ -409,6 +416,8 @@ const BillingPage: React.FC = () => {
         exchangePointUsed: 0,
         loyaltyPointUsed: 0,
         collectTime,
+        billDate,
+        billTime: toSqlTime(billTime),
       };
       const res: any = editBillId
         ? await api.updateBill(editBillId, payload)
@@ -625,6 +634,16 @@ const BillingPage: React.FC = () => {
                 </button>
               ))}
             </div>
+            <div className="milk-grid">
+              <div className="milk-fg">
+                <span className="milk-lbl">Date</span>
+                <input className="milk-inp" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />
+              </div>
+              <div className="milk-fg">
+                <span className="milk-lbl">Time</span>
+                <input className="milk-inp" type="time" value={billTime} onChange={(e) => setBillTime(e.target.value)} />
+              </div>
+            </div>
           </section>
 
           <section className="milk-section">
@@ -725,12 +744,22 @@ const BillingPage: React.FC = () => {
           warning={dueWarning}
           extra={(
             <>
-              <div className="pos-fg">
-                <span className="pos-lbl">Collect</span>
-                <select className="pos-inp" value={collectTime} onChange={(e) => setCollectTime(e.target.value as 'morning' | 'evening')}>
-                  <option value="morning">Morning</option>
-                  <option value="evening">Evening</option>
-                </select>
+              <div className="pos-save-row pos-bill-dt-row">
+                <div className="pos-fg">
+                  <span className="pos-lbl">Date</span>
+                  <input className="pos-inp" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />
+                </div>
+                <div className="pos-fg">
+                  <span className="pos-lbl">Time</span>
+                  <input className="pos-inp" type="time" value={billTime} onChange={(e) => setBillTime(e.target.value)} />
+                </div>
+                <div className="pos-fg">
+                  <span className="pos-lbl">Collect</span>
+                  <select className="pos-inp" value={collectTime} onChange={(e) => setCollectTime(e.target.value as 'morning' | 'evening')}>
+                    <option value="morning">Morning</option>
+                    <option value="evening">Evening</option>
+                  </select>
+                </div>
               </div>
               {customerDue > 0.001 && (
                 <p className="pos-save-inline pos-save-inline-warn pos-old-due">

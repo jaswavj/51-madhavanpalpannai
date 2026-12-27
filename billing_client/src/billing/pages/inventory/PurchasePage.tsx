@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { inventoryApi, invData, invError } from '../../../api/inventory/inventory-api-service';
 import { masterApi, masterPage } from '../../../api/master/master-api-service';
 import MilkPayModal from '../../components/MilkPayModal';
+import { localDate, localTime, toSqlTime } from '../../components/milkDateTime';
 import '../BillingPage.css';
 import '../MilkEntry.css';
 
@@ -19,7 +20,6 @@ type Product = {
   convertionCalculation?: number;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
 const n = (v: string | number) => Number(v) || 0;
 const money = (v: number) => (Number.isFinite(v) ? v.toFixed(2) : '0.00');
 const rupee = (v: number) => `₹${money(v)}`;
@@ -49,7 +49,8 @@ const PurchasePage: React.FC = () => {
   const [hitField, setHitField] = useState<'name' | 'phone' | null>(null);
   const [hitIndex, setHitIndex] = useState(0);
   const [invoiceNo, setInvoiceNo] = useState('');
-  const [invoiceDate, setInvoiceDate] = useState(today());
+  const [invoiceDate, setInvoiceDate] = useState(localDate);
+  const [entryTime, setEntryTime] = useState(localTime);
   const [collectTime, setCollectTime] = useState<'morning' | 'evening'>('morning');
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -244,7 +245,8 @@ const PurchasePage: React.FC = () => {
     setPayOpen(false);
     setBusy(false);
     setSavedNo('');
-    setInvoiceDate(today());
+    setInvoiceDate(localDate());
+    setEntryTime(localTime());
     setCollectTime('morning');
     applyProduct(products[0] || product);
     try {
@@ -342,6 +344,7 @@ const PurchasePage: React.FC = () => {
           supplierId: dealId,
           invoiceNo: invoiceNo.trim(),
           invoiceDate,
+          entryTime: toSqlTime(entryTime),
           collectTime,
           payType: Number(mode),
           bankId: mode === '1' ? 0 : Number(bankType),
@@ -462,6 +465,16 @@ const PurchasePage: React.FC = () => {
                 </button>
               ))}
             </div>
+            <div className="milk-grid">
+              <div className="milk-fg">
+                <span className="milk-lbl">Date</span>
+                <input className="milk-inp" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+              </div>
+              <div className="milk-fg">
+                <span className="milk-lbl">Time</span>
+                <input className="milk-inp" type="time" value={entryTime} onChange={(e) => setEntryTime(e.target.value)} />
+              </div>
+            </div>
           </section>
 
           <section className="milk-section">
@@ -555,6 +568,10 @@ const PurchasePage: React.FC = () => {
               <div className="pos-fg">
                 <span className="pos-lbl">Date</span>
                 <input className="pos-inp" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+              </div>
+              <div className="pos-fg">
+                <span className="pos-lbl">Time</span>
+                <input className="pos-inp" type="time" value={entryTime} onChange={(e) => setEntryTime(e.target.value)} />
               </div>
               <div className="pos-fg">
                 <span className="pos-lbl">Collect</span>

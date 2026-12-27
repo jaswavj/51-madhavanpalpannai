@@ -30,8 +30,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Time;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -48,6 +52,13 @@ public class InventoryService {
         try {
             jdbcTemplate.execute(
                     "ALTER TABLE prod_purchase ADD COLUMN milk_collect_time VARCHAR(16) NULL DEFAULT 'morning'"
+            );
+        } catch (Exception ignored) {
+            // column already exists on upgraded shops
+        }
+        try {
+            jdbcTemplate.execute(
+                    "ALTER TABLE prod_purchase ADD COLUMN actual_date_time DATETIME NULL"
             );
         } catch (Exception ignored) {
             // column already exists on upgraded shops
@@ -281,13 +292,15 @@ public class InventoryService {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO prod_purchase(prno,invno,invdate,total,paid,balance,discount,net,ent_uid,pay_type,bank_id,deal_id,offer,offer_date,lr_no,lr_date,lr_name,milk_collect_time,ent_date,ent_time) " +
-                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())",
+                    "INSERT INTO prod_purchase(prno,invno,invdate,total,paid,balance,discount,net,ent_uid,pay_type,bank_id,deal_id,offer,offer_date,lr_no,lr_date,lr_name,milk_collect_time,ent_date,ent_time,actual_date_time) " +
+                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())",
                     Statement.RETURN_GENERATED_KEYS
             );
+            Date entryDate = parseSqlDate(request.getInvoiceDate());
+            Time entryTime = parseSqlTime(request.getEntryTime());
             ps.setString(1, purchaseNo);
             ps.setString(2, invoiceNo);
-            ps.setString(3, request.getInvoiceDate());
+            ps.setDate(3, entryDate);
             ps.setDouble(4, grandTotal);
             ps.setDouble(5, paid);
             ps.setDouble(6, balance);
@@ -303,6 +316,8 @@ public class InventoryService {
             ps.setNull(16, java.sql.Types.VARCHAR);
             ps.setNull(17, java.sql.Types.VARCHAR);
             ps.setString(18, normalizeCollectTime(request.getCollectTime()));
+            ps.setDate(19, entryDate);
+            ps.setTime(20, entryTime);
             return ps;
         }, keys);
         long purchaseId = requireGeneratedId(keys);
@@ -786,6 +801,38 @@ public class InventoryService {
     private String normalizeCollectTime(String value) {
         String slot = value == null ? "" : value.trim().toLowerCase();
         return "evening".equals(slot) ? "evening" : "morning";
+    }
+
+    private Date parseSqlDate(String value) {
+        if (value == null || value.isBlank()) {
+            return Date.valueOf(LocalDate.now());
+        }
+        try {
+            String d = value.trim();
+            if (d.length() >= 10) {
+                d = d.substring(0, 10);
+            }
+            return Date.valueOf(d);
+        } catch (Exception ignored) {
+            return Date.valueOf(LocalDate.now());
+        }
+    }
+
+    private Time parseSqlTime(String value) {
+        if (value == null || value.isBlank()) {
+            return Time.valueOf(LocalTime.now().withNano(0));
+        }
+        try {
+            String t = value.trim();
+            if (t.length() == 5) {
+                t = t + ":00";
+            } else if (t.length() > 8) {
+                t = t.substring(0, 8);
+            }
+            return Time.valueOf(t);
+        } catch (Exception ignored) {
+            return Time.valueOf(LocalTime.now().withNano(0));
+        }
     }
 
     private String labelCollectTime(String value) {

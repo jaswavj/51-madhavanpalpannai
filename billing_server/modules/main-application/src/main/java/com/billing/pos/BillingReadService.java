@@ -47,6 +47,7 @@ public class BillingReadService {
         addBillColumn("loyalty_earned", "DOUBLE(10,3) NOT NULL DEFAULT 0.000");
         addBillColumn("loyalty_used", "DOUBLE(10,3) NOT NULL DEFAULT 0.000");
         addBillColumn("milk_collect_time", "VARCHAR(16) NULL DEFAULT 'morning'");
+        addBillColumn("actual_date_time", "DATETIME NULL");
         quotationFlagsReady = true;
     }
 
@@ -358,6 +359,7 @@ public class BillingReadService {
         List<EditBillLoadData> headers = jdbcTemplate.query(
                 "SELECT b.id, b.bill_display, b.cusName, b.cusPhn, b.customerId, b.is_tax_bill, b.extraDisc, " +
                         "b.paymentMode, b.paymentType, b.balance, b.payable, " +
+                        "DATE_FORMAT(b.date, '%Y-%m-%d') AS bill_date, TIME_FORMAT(b.time, '%H:%i') AS bill_time, " +
                         "IFNULL(b.milk_collect_time, 'morning') AS collect_time, " +
                         "IFNULL(pay.cash, 0) AS cash, IFNULL(pay.bank, 0) AS bank, " +
                         "IFNULL(c.name, '') AS cust_name, IFNULL(c.phone_number, '') AS phone, " +
@@ -390,6 +392,8 @@ public class BillingReadService {
                     data.setIsEligibleForCommission(rs.getInt("is_eligible"));
                     String collect = nz(rs.getString("collect_time"));
                     data.setCollectTime("evening".equalsIgnoreCase(collect) ? "evening" : "morning");
+                    data.setBillDate(nz(rs.getString("bill_date")));
+                    data.setBillTime(nz(rs.getString("bill_time")));
                     return data;
                 },
                 no

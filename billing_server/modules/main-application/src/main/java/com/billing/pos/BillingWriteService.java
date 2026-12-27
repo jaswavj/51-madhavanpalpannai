@@ -18,9 +18,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Time;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
@@ -53,13 +56,15 @@ public class BillingWriteService {
         String customerName = blankToDash(request.getCustomerName());
         String customerPhn = blankToDash(request.getCustomerPhn());
         String collectTime = normalizeCollectTime(request.getCollectTime());
+        Date billDate = parseSqlDate(request.getBillDate());
+        Time billTime = parseSqlTime(request.getBillTime());
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO prod_bill (bill_display, total, extraDisc, exchPoint, payable, paid, uid, DATE, TIME, cusName, prodDisc, cusPhn, " +
-                            "paymentMode, paymentType, balance, is_balance, currentBalance, customerId, price_category, attender_id, is_tax_bill, milk_collect_time) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO prod_bill (bill_display, total, extraDisc, exchPoint, payable, paid, uid, `DATE`, `TIME`, cusName, prodDisc, cusPhn, " +
+                            "paymentMode, paymentType, balance, is_balance, currentBalance, customerId, price_category, attender_id, is_tax_bill, milk_collect_time, actual_date_time) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
                     Statement.RETURN_GENERATED_KEYS
             );
             ps.setString(1, billNo);
@@ -69,27 +74,29 @@ public class BillingWriteService {
             ps.setDouble(5, nz(request.getPayableAmount()));
             ps.setDouble(6, totalPaid);
             ps.setLong(7, uid);
-            ps.setString(8, customerName);
-            ps.setDouble(9, nz(request.getDiscountTotal()));
-            ps.setString(10, customerPhn);
-            ps.setInt(11, mode);
-            ps.setInt(12, type);
-            ps.setDouble(13, balance);
-            ps.setInt(14, balance > 0 ? 1 : 0);
+            ps.setDate(8, billDate);
+            ps.setTime(9, billTime);
+            ps.setString(10, customerName);
+            ps.setDouble(11, nz(request.getDiscountTotal()));
+            ps.setString(12, customerPhn);
+            ps.setInt(13, mode);
+            ps.setInt(14, type);
             ps.setDouble(15, balance);
+            ps.setInt(16, balance > 0 ? 1 : 0);
+            ps.setDouble(17, balance);
             if (customerId != null && customerId > 0) {
-                ps.setLong(16, customerId);
-            } else {
-                ps.setNull(16, java.sql.Types.INTEGER);
-            }
-            ps.setInt(17, priceCategory);
-            if (request.getAttenderId() != null && request.getAttenderId() > 0) {
-                ps.setLong(18, request.getAttenderId());
+                ps.setLong(18, customerId);
             } else {
                 ps.setNull(18, java.sql.Types.INTEGER);
             }
-            ps.setInt(19, isTaxBill);
-            ps.setString(20, collectTime);
+            ps.setInt(19, priceCategory);
+            if (request.getAttenderId() != null && request.getAttenderId() > 0) {
+                ps.setLong(20, request.getAttenderId());
+            } else {
+                ps.setNull(20, java.sql.Types.INTEGER);
+            }
+            ps.setInt(21, isTaxBill);
+            ps.setString(22, collectTime);
             return ps;
         }, keyHolder);
         long billId = requireGeneratedId(keyHolder);
@@ -377,11 +384,13 @@ public class BillingWriteService {
         String customerName = blankToDash(request.getCustomerName());
         String customerPhn = blankToDash(request.getCustomerPhn());
         String collectTime = normalizeCollectTime(request.getCollectTime());
+        Date billDate = parseSqlDate(request.getBillDate());
+        Time billTime = parseSqlTime(request.getBillTime());
 
         jdbcTemplate.update(
                 "UPDATE prod_bill SET total = ?, extraDisc = ?, exchPoint = ?, payable = ?, paid = ?, cusName = ?, prodDisc = ?, cusPhn = ?, " +
                         "paymentMode = ?, paymentType = ?, balance = ?, is_balance = ?, currentBalance = ?, customerId = ?, " +
-                        "price_category = ?, attender_id = ?, is_tax_bill = ?, milk_collect_time = ? WHERE id = ?",
+                        "price_category = ?, attender_id = ?, is_tax_bill = ?, milk_collect_time = ?, `DATE` = ?, `TIME` = ? WHERE id = ?",
                 nz(request.getPriceTotal()),
                 nz(request.getFinalDiscount()),
                 nz(request.getExchangePointUsed()),
@@ -400,6 +409,8 @@ public class BillingWriteService {
                 request.getAttenderId() != null && request.getAttenderId() > 0 ? request.getAttenderId() : null,
                 isTaxBill,
                 collectTime,
+                billDate,
+                billTime,
                 billId
         );
 
@@ -898,5 +909,37 @@ public class BillingWriteService {
     private String normalizeCollectTime(String value) {
         String slot = value == null ? "" : value.trim().toLowerCase();
         return "evening".equals(slot) ? "evening" : "morning";
+    }
+
+    private Date parseSqlDate(String value) {
+        if (value == null || value.isBlank()) {
+            return Date.valueOf(LocalDate.now());
+        }
+        try {
+            String d = value.trim();
+            if (d.length() >= 10) {
+                d = d.substring(0, 10);
+            }
+            return Date.valueOf(d);
+        } catch (Exception ignored) {
+            return Date.valueOf(LocalDate.now());
+        }
+    }
+
+    private Time parseSqlTime(String value) {
+        if (value == null || value.isBlank()) {
+            return Time.valueOf(LocalTime.now().withNano(0));
+        }
+        try {
+            String t = value.trim();
+            if (t.length() == 5) {
+                t = t + ":00";
+            } else if (t.length() > 8) {
+                t = t.substring(0, 8);
+            }
+            return Time.valueOf(t);
+        } catch (Exception ignored) {
+            return Time.valueOf(LocalTime.now().withNano(0));
+        }
     }
 }

@@ -22,5 +22,7 @@ public class EditBillLoadData {
     private Double exchangePoint;
     private Integer isEligibleForCommission;
     private String collectTime;
+    private String billDate;
+    private String billTime;
     private List<QuotationLineData> products;
 }

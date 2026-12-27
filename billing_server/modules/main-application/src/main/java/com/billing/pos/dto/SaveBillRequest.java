@@ -27,5 +27,7 @@ public class SaveBillRequest {
     private Double exchangePointUsed;
     private Double loyaltyPointUsed;
     private String collectTime;
+    private String billDate;
+    private String billTime;
     private List<BillLineRequest> products;
 }
