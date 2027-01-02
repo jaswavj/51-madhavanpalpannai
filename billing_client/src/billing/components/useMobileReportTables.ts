@@ -4,7 +4,7 @@ const isEditableTable = (table: HTMLTableElement) =>
   Boolean(table.querySelector('input, select, textarea, .mst-inp, .mst-sel, .purchase-line-edit'));
 
 const stampTable = (table: HTMLTableElement) => {
-  if (isEditableTable(table)) {
+  if (isEditableTable(table) || table.classList.contains('mst-keep-table') || table.closest('.crd-month-table')) {
     table.classList.remove('mst-mobile-cards');
     return;
   }

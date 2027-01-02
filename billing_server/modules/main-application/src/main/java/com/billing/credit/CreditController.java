@@ -36,6 +36,13 @@ public class CreditController {
         return ok(creditService.customerAccount(id));
     }
 
+    @GetMapping("/customers/{id}/month")
+    public ResponseDO customerMonthDetail(@PathVariable Long id,
+                                          @RequestParam(required = false) Integer year,
+                                          @RequestParam(required = false) Integer month) {
+        return ok(creditService.customerMonthDetail(id, year, month));
+    }
+
     @PostMapping("/customers/{id}/entry")
     public ResponseDO saveCustomerEntry(@PathVariable Long id, @RequestBody AccountEntryRequest request) {
         return ok(creditService.saveCustomerEntry(id, request, currentUserId()));

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { creditApi, creditData, creditError } from '../../../api/credit/credit-api-service';
 import { useBillDetail } from '../account-reports/BillDetailModal';
 import PurchaseDetailModal, { type PurchaseHeader } from '../inventory/PurchaseDetailModal';
+import CustomerMonthDetail from './CustomerMonthDetail';
 import '../master/Master.css';
 import './Credit.css';
 
@@ -243,6 +244,7 @@ export const CreditAccount: React.FC<{ kind: PartyKind; id: number }> = ({ kind,
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
   const [purchaseOpen, setPurchaseOpen] = useState<PurchaseHeader | null>(null);
+  const [monthOpen, setMonthOpen] = useState(false);
   const { openBill, billModal } = useBillDetail();
 
   const load = async () => {
@@ -409,6 +411,11 @@ export const CreditAccount: React.FC<{ kind: PartyKind; id: number }> = ({ kind,
             {isCustomer ? 'Customer' : 'Supplier'} Account — {account.phone}
           </div>
         </div>
+        {isCustomer && (
+          <button className="mst-btn mst-btn-outline crd-month-btn" type="button" onClick={() => setMonthOpen(true)}>
+            <i className="fas fa-calendar-alt" /> Month Detail
+          </button>
+        )}
       </div>
       <div className="crd-layout">
         <div className="crd-left">
@@ -620,6 +627,9 @@ export const CreditAccount: React.FC<{ kind: PartyKind; id: number }> = ({ kind,
       {billModal}
       {purchaseOpen && (
         <PurchaseDetailModal header={purchaseOpen} onClose={() => setPurchaseOpen(null)} />
+      )}
+      {isCustomer && monthOpen && (
+        <CustomerMonthDetail customerId={id} onClose={() => setMonthOpen(false)} />
       )}
     </div>
   );

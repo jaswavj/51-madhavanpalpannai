@@ -6,6 +6,8 @@ import com.billing.credit.dto.AccountEntryResult;
 import com.billing.credit.dto.AccountTotalsData;
 import com.billing.credit.dto.CreditAccountData;
 import com.billing.credit.dto.CreditSummaryData;
+import com.billing.credit.dto.CustomerMonthDetailData;
+import com.billing.credit.dto.CustomerMonthLine;
 import com.billing.credit.dto.DuePartyData;
 import com.billing.credit.dto.PartySearchData;
 import com.billing.credit.dto.TimelineRow;
@@ -20,9 +22,13 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Time;
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -150,6 +156,75 @@ public class CreditService {
         ));
         sortTimeline(timeline);
         data.setTimeline(timeline);
+        return data;
+    }
+
+    public CustomerMonthDetailData customerMonthDetail(Long customerId, Integer year, Integer month) {
+        if (customerId == null || customerId <= 0) {
+            throw new RuntimeException("Customer is required");
+        }
+        LocalDate now = LocalDate.now();
+        int y = year == null || year < 2000 || year > 2100 ? now.getYear() : year;
+        int m = month == null || month < 1 || month > 12 ? now.getMonthValue() : month;
+        LocalDate monthStart = LocalDate.of(y, m, 1);
+        LocalDate nextStart = monthStart.plusMonths(1);
+        String from = monthStart.toString();
+        String next = nextStart.toString();
+
+        List<Map<String, Object>> info = jdbcTemplate.queryForList(
+                "SELECT name, CASE WHEN phone_number = '' OR phone_number IS NULL THEN '-' ELSE phone_number END AS phone_number "
+                        + "FROM customers WHERE id = ?",
+                customerId
+        );
+        if (info.isEmpty()) {
+            throw new RuntimeException("Customer not found");
+        }
+
+        CustomerMonthDetailData data = new CustomerMonthDetailData();
+        data.setCustomerId(customerId);
+        data.setName(String.valueOf(info.get(0).get("name")));
+        data.setPhone(String.valueOf(info.get(0).get("phone_number")));
+        data.setYear(y);
+        data.setMonth(m);
+        data.setMonthLabel(Month.of(m).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + y);
+        Map<String, Object> shop = shopInfo();
+        data.setShopName(String.valueOf(shop.getOrDefault("shop_name", "")));
+        data.setShopAddress(String.valueOf(shop.getOrDefault("address", "")));
+
+        List<CustomerMonthLine> rows = jdbcTemplate.query(
+                "SELECT DATE(b.date) AS bill_date, IFNULL(b.milk_collect_time,'morning') AS collect_time, "
+                        + "d.qty, d.price, d.total, b.bill_display "
+                        + "FROM prod_bill b JOIN prod_bill_details d ON d.bill_id = b.id "
+                        + "WHERE b.customerId = ? AND IFNULL(b.is_cancelled, 0) = 0 AND IFNULL(d.is_cancelled, 0) = 0 "
+                        + "AND b.date >= ? AND b.date < ? "
+                        + "ORDER BY b.date, b.time, b.id, d.id",
+                (rs, i) -> {
+                    CustomerMonthLine line = new CustomerMonthLine();
+                    line.setDate(asDate(rs.getDate("bill_date")));
+                    line.setCollectTime(collectLabel(rs.getString("collect_time")));
+                    line.setQty(rs.getDouble("qty"));
+                    line.setRate(rs.getDouble("price"));
+                    line.setTotal(rs.getDouble("total"));
+                    line.setBillNo(nz(rs.getString("bill_display")));
+                    return line;
+                },
+                customerId, from, next
+        );
+        data.setRows(rows);
+        double monthQty = 0;
+        double monthTotal = 0;
+        for (CustomerMonthLine row : rows) {
+            monthQty += nz(row.getQty());
+            monthTotal += nz(row.getTotal());
+        }
+        data.setMonthQty(round2(monthQty));
+        data.setMonthTotal(round2(monthTotal));
+
+        double oldBalance = round2(netDueBefore(customerId, from));
+        double monthBalance = round2(netDueBetween(customerId, from, next));
+        data.setOldBalance(oldBalance);
+        data.setMonthBalance(monthBalance);
+        data.setTotalBalance(round2(oldBalance + monthBalance));
         return data;
     }
 
@@ -542,6 +617,72 @@ public class CreditService {
 
     private int nzInt(Integer value, int fallback) {
         return value == null ? fallback : value;
+    }
+
+    private double netDueBefore(Long customerId, String beforeDate) {
+        return netDue(customerId, null, beforeDate);
+    }
+
+    private double netDueBetween(Long customerId, String from, String to) {
+        return netDue(customerId, from, to);
+    }
+
+    private double netDue(Long customerId, String from, String toExclusive) {
+        String billRange = from == null
+                ? "AND b.date < ? "
+                : "AND b.date >= ? AND b.date < ? ";
+        String dueRange = from == null
+                ? "AND a.date < ? "
+                : "AND a.date >= ? AND a.date < ? ";
+        Object[] billArgs = from == null
+                ? new Object[]{customerId, toExclusive}
+                : new Object[]{customerId, from, toExclusive};
+        Object[] dueArgs = billArgs;
+        double billed = scalar(
+                "SELECT COALESCE(SUM(b.payable), 0) FROM prod_bill b "
+                        + "WHERE b.customerId = ? AND IFNULL(b.is_cancelled, 0) = 0 " + billRange,
+                billArgs
+        );
+        double paidOnBill = scalar(
+                "SELECT COALESCE(SUM(b.paid), 0) FROM prod_bill b "
+                        + "WHERE b.customerId = ? AND IFNULL(b.is_cancelled, 0) = 0 " + billRange,
+                billArgs
+        );
+        double oldDue = scalar(
+                "SELECT COALESCE(SUM(a.amount), 0) FROM prod_bill_due a "
+                        + "WHERE a.customer_id = ? AND UPPER(IFNULL(a.txn_type,'COLLECTION')) = 'OLD_DUE' " + dueRange,
+                dueArgs
+        );
+        double collected = scalar(
+                "SELECT COALESCE(SUM(a.amount), 0) FROM prod_bill_due a "
+                        + "WHERE a.customer_id = ? AND UPPER(IFNULL(a.txn_type,'COLLECTION')) = 'COLLECTION' " + dueRange,
+                dueArgs
+        );
+        return billed + oldDue - paidOnBill - collected;
+    }
+
+    private double scalar(String sql, Object... args) {
+        Double value = jdbcTemplate.query(sql, rs -> rs.next() ? rs.getDouble(1) : 0d, args);
+        return value == null ? 0 : value;
+    }
+
+    private Map<String, Object> shopInfo() {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT IFNULL(shop_name,'') AS shop_name, IFNULL(address,'') AS address FROM company_details ORDER BY id LIMIT 1"
+        );
+        return rows.isEmpty() ? Map.of("shop_name", "", "address", "") : rows.get(0);
+    }
+
+    private static String collectLabel(String value) {
+        return "evening".equalsIgnoreCase(nzStatic(value)) ? "Evening" : "Morning";
+    }
+
+    private static String nzStatic(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100d) / 100d;
     }
 
     private double toDouble(Object value) {

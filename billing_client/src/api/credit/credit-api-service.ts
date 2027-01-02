@@ -11,6 +11,8 @@ export class CreditApiService {
     return this.http.get(`/v1/credit/customers/search?${params.toString()}`);
   };
   customerAccount = (id: number) => this.http.get(`/v1/credit/customers/${id}`);
+  customerMonth = (id: number, year: number, month: number) =>
+    this.http.get(`/v1/credit/customers/${id}/month?year=${year}&month=${month}`);
   saveCustomerEntry = (id: number, payload: any) => this.http.post(`/v1/credit/customers/${id}/entry`, payload);
 
   supplierSummary = () => this.http.get('/v1/credit/suppliers/summary');
